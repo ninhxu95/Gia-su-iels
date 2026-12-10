@@ -183,3 +183,4 @@ function renderFix(d,orig,box){
   ${pron.length?`<dl class="kv"><dt>Từ dễ đọc sai</dt>${pron.map(p=>`<dd><b class="en">${esc(p.word)}</b> <span class="ipaf">${esc(p.ipa)}</span> ${sayBtn(p.word)} ${esc(p.tip)}</dd>`).join('')}</dl>`:''}
   ${d.tip?`<p class="muted">💡 ${esc(d.tip)}</p>`:''}`;
 }
+ACT.lv = el=>{VL.lv=el.dataset.lv; VL.tp=''; VL.q=''; VL.n=60};

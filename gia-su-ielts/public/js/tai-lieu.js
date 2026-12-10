@@ -20,4 +20,3 @@ PAGES.docs = ()=>`<div class="stack">
     <li>Nút <b>IPA</b> và <b>VI</b> trên thanh trên cùng dùng để ẩn/hiện phiên âm và bản dịch — tắt bớt khi muốn tự kiểm tra.</li>
     <li>Tiến độ lưu riêng trên từng thiết bị.</li>
   </ul><button class="btn ghost" data-act="ob" data-to="0">Xem lại hướng dẫn ban đầu</button></div></div>`;
-ACT.lv = el=>{VL.lv=el.dataset.lv; VL.tp=''; VL.q=''; VL.n=60};

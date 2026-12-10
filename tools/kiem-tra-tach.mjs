@@ -152,10 +152,27 @@ for (const b of kGoc) {
   else sai(`${b.ten}: có ${n} lần trong bản mới (phải đúng 1)`);
 }
 for (const b of kMoi) if (!mGoc.has(b.text)) sai(`khối lạ trong bản mới (${b.f}): ${b.ten}`);
+// Khối dữ liệu được phép đổi thứ tự (đã thống nhất).
+for (const [ten, den] of [['const PRON_LESSONS', '/data/phat-am.js']]) {
+  const b = kMoi.filter((x) => x.ten === ten);
+  if (b.length === 1 && b[0].f === den) ok(`chuyển khối hợp lệ: ${ten} (giữa SPELL_WORDS và SENTENCE_FRAMES → ${den})`);
+  else sai(`${ten} không nằm ở ${den}`);
+}
 
 // 3b. Phần còn lại: so đúng từng dòng theo thứ tự (bỏ dòng trống, khoảng trắng cuối dòng).
-const cGoc = chuan(codeGoc.map((x) => x.l));
-const cMoiX = codeMoi.filter((x) => x.l.trim() !== '');
+// Những dòng được phép chuyển chỗ (đã thống nhất): bỏ ra khỏi cả hai bên trước khi so,
+// rồi kiểm tra riêng: có đúng 1 lần ở bản gốc, đúng 1 lần ở bản mới và nằm trong file đích.
+const CHUYEN = [
+  { ten: 'ACT.lv', re: /^ACT\.lv = /, tu: 'cuối phần TÀI LIỆU', den: '/js/tu-vung.js' },
+];
+for (const c of CHUYEN) {
+  const g = codeGoc.filter((x) => c.re.test(x.l)), m = codeMoi.filter((x) => c.re.test(x.l));
+  if (g.length === 1 && m.length === 1 && g[0].l === m[0].l && m[0].f === c.den) ok(`chuyển khối hợp lệ: ${c.ten} (${c.tu} → ${c.den}), nội dung giữ nguyên`);
+  else sai(`chuyển khối ${c.ten}: gốc ${g.length} lần, mới ${m.length} lần${m[0] ? ' ở ' + m[0].f : ''}${g[0] && m[0] && g[0].l !== m[0].l ? ', nội dung đã bị sửa' : ''}`);
+}
+const boChuyen = (arr) => arr.filter((x) => !CHUYEN.some((c) => c.re.test(x.l)));
+const cGoc = chuan(boChuyen(codeGoc).map((x) => x.l));
+const cMoiX = boChuyen(codeMoi).filter((x) => x.l.trim() !== '');
 const cMoi = cMoiX.map((x) => x.l.replace(/\s+$/, ''));
 if (cGoc.join('\n') === cMoi.join('\n')) ok(`phần lõi + các trang giống hệt (${cGoc.length} dòng có nội dung)`);
 else {
