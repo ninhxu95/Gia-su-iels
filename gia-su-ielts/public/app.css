@@ -49,6 +49,8 @@ body.no-ipa .ipa,body.no-vi .vi{display:none!important}
 .pill svg{width:17px;height:17px}
 .dot{width:9px;height:9px;border-radius:50%;background:#B9A5AB;display:inline-block}
 .dot.ok{background:var(--ok)}.dot.warn{background:var(--a)}
+.dot.need{background:transparent;box-shadow:inset 0 0 0 2px var(--p)} /* "Cần mã": vòng rỗng */
+.ma-msg:empty{display:none}.ma-msg.bad{color:var(--bad)}
 main{max-width:1000px;margin:0 auto;padding:18px calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 130px) calc(env(safe-area-inset-left) + 14px)}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);
   padding:6px calc(env(safe-area-inset-right) + 4px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 4px)}

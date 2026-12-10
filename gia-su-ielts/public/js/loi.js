@@ -121,13 +121,56 @@ const checkBtn = t=>SR?`<button class="btn sm ghost" data-act="check" data-t="${
 const normSay = s=>String(s).toLowerCase().replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
 
 // ---------- gia sư AI ----------
-let AIST = {s:'off',providers:[]};
-const AI_LABEL = {ok:'Gia sư đã kết nối',nokey:'Chưa có nguồn AI',off:'Chưa kết nối máy chủ'};
+// AIST.student: trạng thái mã truy cập của máy này, do máy chủ báo (mã nằm trong cookie, không lưu vào giaSuIELTS.v1)
+let AIST = {s:'off',providers:[],student:{state:'none'}};
+const AI_LABEL = {ok:'Gia sư đã kết nối',need:'Cần mã',nokey:'Chưa có nguồn AI',off:'Chưa kết nối máy chủ'};
+const aiDot = ()=>AIST.s==='ok'?'ok':AIST.s==='need'?'need':AIST.s==='nokey'?'warn':'';
 async function checkAI(){
-  try{const r=await fetch('/api/ai',{cache:'no-store'}); const j=await r.json(); AIST={s:j.ready?'ok':'nokey',providers:j.providers||[]}}
-  catch(e){AIST={s:'off',providers:[]}}
+  try{const r=await fetch('/api/ai',{cache:'no-store'}); const j=await r.json(); const st=j.student||{state:'none'};
+    AIST={s:!j.ready?'nokey':st.state==='ok'?'ok':'need',providers:j.providers||[],student:st}}
+  catch(e){AIST={s:'off',providers:[],student:{state:'none'}}}
   renderTools(); if(route.p==='settings') render();
 }
+// ---------- mã truy cập gia sư AI (máy chủ: /api/ma, xem huong-dan/ma-truy-cap.md) ----------
+const MA_DETAIL = {
+  locked:'Mã đang bị khóa. Liên hệ người quản lý để mở lại.',
+  removed:'Thiết bị này đã được gỡ khỏi mã. Nhập lại mã để dùng tiếp.',
+  revoked:'Mã trên máy này không còn hiệu lực. Liên hệ người quản lý để được cấp mã mới.',
+};
+function maStatus(){
+  const st=AIST.student||{state:'none'};
+  if(AIST.s==='off') return {t:'Chưa kiểm tra được mã (chưa kết nối máy chủ)',c:''};
+  if(st.state==='ok') return {t:'Đã kích hoạt: '+(st.name||(st.admin?'Quản trị viên':'học viên')),c:'ok'};
+  if(MA_DETAIL[st.state]) return {t:'Mã bị khóa / quá số thiết bị',c:'need',d:MA_DETAIL[st.state]};
+  if(st.state==='error') return {t:'Chưa kiểm tra được mã (máy chủ lưu trữ đang lỗi)',c:'warn',d:'Thử lại sau ít phút.'};
+  if(st.state==='setup') return {t:'Máy chủ chưa cài đặt mã truy cập',c:'warn'};
+  return {t:'Chưa có mã',c:'need'};
+}
+const maForm = ()=>`<form class="ma-form stack" autocomplete="off">
+  <div class="field"><label>Mã truy cập gia sư AI</label><input name="code" placeholder="HMTU-XXXX-XXXX-XXXX" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Mã truy cập gia sư AI" required></div>
+  <div class="row"><button class="btn pri" type="submit">Gửi mã</button></div>
+  <div class="ma-msg small" role="status"></div></form>`;
+function askCode(msg){
+  openModal(`<h2 style="padding-right:40px">Gia sư AI cần mã truy cập</h2><p class="muted">${esc(msg||'Nhập mã người quản lý gửi cho bạn.')}</p>${maForm()}
+  <p class="small muted">Phát âm, từ vựng, nhập môn và các phần khác vẫn dùng được mà không cần mã.</p>`);
+  setTimeout(()=>{const i=$('#modal input[name=code]'); if(i) i.focus()},60);
+}
+async function sendCode(form,takeover){
+  const code=form.code.value.trim(), msg=form.querySelector('.ma-msg'), btn=form.querySelector('button[type=submit]');
+  const say=(t,cls)=>{msg.className='ma-msg small '+(cls||''); msg.textContent=t};
+  if(!code) return say('Bạn chưa nhập mã.','bad');
+  btn.disabled=true; say('Đang kiểm tra mã…','muted');
+  let r, j={};
+  try{r=await fetch('/api/ma',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,takeover:!!takeover}),cache:'no-store'}); j=await r.json().catch(()=>({}))}
+  catch(e){btn.disabled=false; return say('Không kết nối được máy chủ — kiểm tra mạng nhé.','bad')}
+  btn.disabled=false;
+  if(r.ok){closeModal(); toast('Đã kích hoạt gia sư AI'+(j.name?': '+j.name:''),3500); return checkAI()}
+  say(j.error||('Máy chủ báo lỗi '+r.status),'bad');
+  if(j.state==='full'||j.state==='locked'){const st=document.querySelector('.ma-st'); if(st) st.textContent='Mã bị khóa / quá số thiết bị'}
+  if(j.state==='full'&&j.canTakeover) msg.insertAdjacentHTML('beforeend','<div style="margin-top:8px"><button class="btn sm" type="button" data-act="ma-giu">Gỡ thiết bị dùng lâu nhất và dùng máy này</button></div>');
+}
+document.addEventListener('submit',e=>{const f=e.target.closest('.ma-form'); if(f){e.preventDefault(); sendCode(f,false)}});
+// Các nút ACT['ma-…'] khai báo ở mục điều hướng bên dưới (sau khi có ACT)
 const tutor = ()=>`Bạn là gia sư tiếng Anh thân thiện cho người Việt học từ con số 0, mục tiêu IELTS band ${S.settings.band}, trình độ hiện tại ${S.settings.level}. Luôn giải thích bằng tiếng Việt đơn giản, ngắn gọn; kèm IPA khi nói về phát âm.${isBeginner()?' Học viên rất mới: mỗi giải thích tối đa 1–2 câu tiếng Việt ngắn, chỉ nêu tối đa 3 lỗi quan trọng nhất, tránh thuật ngữ (nếu dùng thì giải thích ngay), câu gợi ý phải đơn giản.':''} Chỉ trả về MỘT đối tượng JSON hợp lệ, không thêm chữ nào khác.`;
 function parseJSON(t){
   try{return JSON.parse(t)}catch(e){
@@ -143,6 +186,8 @@ async function ai(prompt){
   catch(e){throw new Error(e.name==='AbortError'?'Gia sư trả lời quá lâu — bấm thử lại nhé':'Không kết nối được máy chủ — kiểm tra mạng nhé')}
   finally{clearTimeout(timer)}
   const j=await r.json().catch(()=>({}));
+  // 401: chưa có mã hợp lệ → cập nhật chấm trạng thái và mở hộp nhập mã
+  if(r.status===401){AIST.s='need'; AIST.student={state:j.state||'none'}; renderTools(); askCode(j.state==='none'?'':j.error)}
   if(!r.ok) throw new Error(j.error||('Máy chủ báo lỗi '+r.status));
   return parseJSON(j.text||'');
 }
@@ -193,7 +238,7 @@ function renderNav(){
 }
 function renderTools(){
   const s=S.settings;
-  $('#tools').innerHTML=`<button class="pill ${s.ipa?'on':''}" data-act="tog-ipa" title="Bật/tắt IPA">IPA</button><button class="pill ${s.vi?'on':''}" data-act="tog-vi" title="Bật/tắt bản dịch tiếng Việt">VI</button><button class="pill" data-act="rate" title="Tốc độ đọc">${s.rate}x</button><button class="pill" data-act="theme" aria-label="Chế độ sáng/tối">${s.theme==='dark'?ICON.sun:ICON.moon}</button><a class="pill" href="#/settings" title="${AI_LABEL[AIST.s]}"><span class="dot ${AIST.s==='ok'?'ok':AIST.s==='nokey'?'warn':''}"></span><span class="m-hide">AI</span></a><a class="pill m-only" href="#/docs" aria-label="Tài liệu">${ICON.docs}</a>`;
+  $('#tools').innerHTML=`<button class="pill ${s.ipa?'on':''}" data-act="tog-ipa" title="Bật/tắt IPA">IPA</button><button class="pill ${s.vi?'on':''}" data-act="tog-vi" title="Bật/tắt bản dịch tiếng Việt">VI</button><button class="pill" data-act="rate" title="Tốc độ đọc">${s.rate}x</button><button class="pill" data-act="theme" aria-label="Chế độ sáng/tối">${s.theme==='dark'?ICON.sun:ICON.moon}</button><a class="pill" href="#/settings" title="${AI_LABEL[AIST.s]}" aria-label="Gia sư AI: ${AI_LABEL[AIST.s]}"><span class="dot ${aiDot()}"></span><span class="m-hide">${AIST.s==='need'?'Cần mã':'AI'}</span></a><a class="pill m-only" href="#/docs" aria-label="Tài liệu">${ICON.docs}</a>`;
 }
 function applyPrefs(){
   const s=S.settings;
@@ -227,6 +272,14 @@ ACT['tog-vi'] = ()=>{S.settings.vi=!S.settings.vi; prefChanged()};
 ACT.rate = ()=>{const r=[0.6,0.8,1]; S.settings.rate=r[(r.indexOf(S.settings.rate)+1)%r.length]; prefChanged(); toast('Tốc độ đọc: '+S.settings.rate+'x')};
 ACT.theme = ()=>{S.settings.theme=S.settings.theme==='dark'?'light':'dark'; prefChanged()};
 ACT['theme-set'] = el=>{S.settings.theme=el.dataset.v; prefChanged()};
+// Mã truy cập gia sư AI (xem mục gia sư AI ở trên)
+ACT['ma-giu'] = b=>sendCode(b.closest('.ma-form'),true);
+ACT['ma-nhap'] = ()=>askCode('');
+ACT['ma-thoat'] = ()=>openModal(`<h2 style="padding-right:40px">Bỏ mã trên máy này?</h2><p class="muted">Máy này sẽ không dùng được gia sư AI nữa và nhả 1 lượt thiết bị của mã. Muốn dùng lại thì nhập lại mã.</p><div class="row"><button class="btn pri" data-act="ma-thoat-ok">Bỏ mã</button><button class="btn ghost" data-act="close">Thôi</button></div>`);
+ACT['ma-thoat-ok'] = async()=>{
+  try{await fetch('/api/ma/thoat',{method:'POST',cache:'no-store'})}catch(e){return toast('Không kết nối được máy chủ — kiểm tra mạng nhé.')}
+  closeModal(); toast('Đã bỏ mã trên máy này.'); checkAI();
+};
 ACT.mic = b=>{
   const el=document.getElementById(b.dataset.target), r=new SR();
   r.lang=S.settings.accent; r.interimResults=false;
