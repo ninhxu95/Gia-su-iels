@@ -1,0 +1,16 @@
+{
+  "name": "Gia sư IELTS",
+  "short_name": "Gia sư IELTS",
+  "description": "Gia sư tiếng Anh cá nhân: từ con số 0 đến IELTS",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF7F5",
+  "theme_color": "#E05A6D",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
