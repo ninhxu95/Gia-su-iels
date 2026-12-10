@@ -7,8 +7,10 @@ CLAUDE.md                   quy tắc làm việc, đọc trước tiên
 huong-dan/
   cau-truc.md               file này
   du-lieu.md                định dạng dữ liệu, cách thêm từ / bài mới
+  ma-truy-cap.md            mã truy cập gia sư AI, trang /quan-tri/, KV, hạn mức
 tools/
   kiem-tra-tach.mjs         script kiểm tra (xem mục Kiểm tra)
+  thu-ma-truy-cap.mjs       chạy thử mã truy cập: _worker.js thật với KV giả
   .goc/index.html           bản index.html gốc trước khi tách — chỉ có trên máy, không commit
 gia-su-ielts/
   .dev.vars                 (tự tạo, không commit) khóa để chạy thử AI bằng wrangler
@@ -31,10 +33,11 @@ gia-su-ielts/
       nhap-mon.js           PAGES.start, starterCard, showOnboard (hướng dẫn lần đầu)
       tien-do.js            PAGES.progress, sổ lỗi
       tai-lieu.js           PAGES.docs
-      cai-dat.js            PAGES.settings
+      cai-dat.js            PAGES.settings, maCard (ô nhập mã truy cập gia sư AI)
       khoi-dong.js          vẽ giao diện lần đầu, kiểm tra AI, hướng dẫn lần đầu, register('/sw.js')
     sw.js                   service worker (cache để chạy offline)
-    _worker.js              Cloudflare Pages: /api/ai + trả file tĩnh qua env.ASSETS
+    _worker.js              Cloudflare Pages: /api/ai, mã truy cập (/api/ma), trang /quan-tri/,
+                            trả file tĩnh qua env.ASSETS
     manifest.webmanifest    thông tin cài app (PWA)
     icon.svg                biểu tượng
 ```
@@ -50,7 +53,8 @@ gia-su-ielts/
 - **Trước khi gộp PR**: mở link xem trước, thử trên trình duyệt thật.
 - **Sau mỗi lần deploy** (xem trước hoặc production), kiểm tra:
   - `/` mở được app;
-  - `/api/ai` trả `ready: true`;
+  - `/api/ai` trả `ready: true` (và `student`);
+  - `/quan-tri/` hiện ô mật khẩu quản trị;
   - `/CLAUDE.md` **không** hiện nội dung file (trả về trang app là đúng);
   - `/gia_su_ielts/` chuyển về `/`.
 
@@ -62,11 +66,11 @@ Chỉ ghi **tên**, không bao giờ ghi giá trị.
 |---|---|---|
 | `AI` | Workers AI | Gia sư AI (`/api/ai`) |
 | `GROQ_API_KEY` | Secret | Gia sư AI, nguồn dự phòng Groq |
-| `DEVICES` | KV (namespace `gia-su-ielts-devices`) | Tính năng mã truy cập AI sắp làm. **Hiện chưa dùng.** |
-| `ADMIN_PASSWORD` | Secret | Tính năng mã truy cập AI sắp làm. **Hiện chưa dùng.** |
-| `SECRET` | Secret | Tính năng mã truy cập AI sắp làm. **Hiện chưa dùng.** |
+| `DEVICES` | KV (namespace `gia-su-ielts-devices`) | Mã truy cập gia sư AI: mã, thiết bị, đếm lần sai |
+| `ADMIN_PASSWORD` | Secret | Mật khẩu trang quản trị `/quan-tri/` |
+| `SECRET` | Secret | Ký cookie mã truy cập (`gs_auth`, `gs_admin`) |
 
-- `_worker.js` hiện chỉ dùng `env.AI`, `env.GROQ_API_KEY` và `env.ASSETS` (Pages tự có).
+- `_worker.js` dùng `env.AI`, `env.GROQ_API_KEY`, `env.DEVICES`, `env.SECRET`, `env.ADMIN_PASSWORD` và `env.ASSETS` (Pages tự có). Chi tiết mã truy cập: `huong-dan/ma-truy-cap.md`.
 - Thêm binding hoặc secret mới thì thêm cho **cả Production và Preview**, rồi cập nhật bảng này và `CLAUDE.md`.
 - Tên binding không được trùng tên biến.
 
@@ -113,16 +117,17 @@ Vì sao chạy được khi tách thành nhiều file:
 
 ## Service worker (`public/sw.js`)
 
-- `CACHE` (hiện là `gia-su-ielts-v4`): khi activate, xóa mọi cache có tên khác.
+- `CACHE` (hiện là `gia-su-ielts-v5`): khi activate, xóa mọi cache có tên khác.
 - `SHELL`: các file lưu sẵn lúc cài, đường dẫn tuyệt đối. Phải khớp các `<link>`/`<script src>` trong `index.html` cộng `/`, `/index.html`.
-- Trang chính (navigate): lấy từ mạng trước, lưu vào `/index.html`. Mất mạng thì dùng bản đã lưu.
+- Trang chính (navigate): lấy từ mạng trước. **Chỉ lưu vào `/index.html` khi đường dẫn là `/` hoặc `/index.html`** và tải thành công. Mất mạng thì dùng bản đã lưu.
 - File khác cùng nguồn (css, js, icon…): lấy từ mạng trước, chỉ lưu khi `res.ok`. Mất mạng thì dùng bản đã lưu. Nhờ vậy sửa dữ liệu xong người dùng nhận bản mới ngay.
-- `/api/` và mọi request không phải GET: không đi qua service worker.
+- `/api/`, `/quan-tri/` và mọi request không phải GET: không đi qua service worker, không lưu cache.
 - **Thêm, đổi, xóa file** hoặc **sửa logic sw.js** thì cập nhật `SHELL` và tăng `CACHE`.
 
 ## Gia sư AI (`public/_worker.js`)
 
-- `GET /api/ai` → `{ ready, providers }`. `POST /api/ai { prompt }` → `{ text }` hoặc `{ error }` (thông báo tiếng Việt).
+- `GET /api/ai` → `{ ready, providers, student }`. `POST /api/ai { prompt }` → `{ text }` hoặc `{ error }` (thông báo tiếng Việt).
+- **`POST /api/ai` cần mã truy cập** (hoặc phiên quản trị); không có thì trả 401. Mã, thiết bị, trang `/quan-tri/`: xem `huong-dan/ma-truy-cap.md`.
 - Thứ tự: Cloudflare Workers AI (binding `AI`) trước, lỗi hoặc hết lượt thì chuyển sang Groq (secret `GROQ_API_KEY`). Prompt tối đa 8000 ký tự.
 - Đường dẫn bắt đầu bằng `/gia_su_ielts` (địa chỉ cũ, trước khi tách file app nằm ở `/gia_su_ielts/`): trả **301 về `/`**. Bước này nằm ở đầu hàm xử lý.
 - Mọi đường dẫn khác: `env.ASSETS.fetch(request)` trả file tĩnh trong `public/`. Cloudflare không phục vụ chính file `_worker.js` cho người xem.
@@ -137,6 +142,7 @@ Vì sao chạy được khi tách thành nhiều file:
 ## Kiểm tra
 
 - `node --check <file>.js`: kiểm tra cú pháp từng file.
+- `node tools/thu-ma-truy-cap.mjs`: chạy thử mã truy cập (KV giả), phải báo ĐẠT. Chạy sau mỗi lần sửa `_worker.js`.
 - `node tools/kiem-tra-tach.mjs --cau-truc`: chạy sau mỗi lần thêm hay đổi file.
   - Bước 4: `SHELL` khớp `index.html`, mọi file đều có.
   - Bước 5: `public/` không có `.md`, `.dev.vars`, `.env`, `.wrangler`, và có `_worker.js` ở gốc.
