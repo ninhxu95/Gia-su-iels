@@ -1,14 +1,18 @@
 // Kiểm tra việc tách index.html: so bản gốc (tools/.goc/index.html) với bản đã tách
 // (gia-su-ielts/public/index.html + app.css + các file JS theo đúng thứ tự nạp).
-// Chạy: node tools/kiem-tra-tach.mjs [ban-goc.html] [ban-moi/index.html]
+// Chạy: node tools/kiem-tra-tach.mjs            (đủ 5 bước, cần tools/.goc/index.html)
+//       node tools/kiem-tra-tach.mjs --cau-truc (chỉ bước 4–5: SHELL trong sw.js, thư mục public/)
 
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const GOC = resolve(process.argv[2] || join(ROOT, 'tools/.goc/index.html'));
-const MOI = resolve(process.argv[3] || join(ROOT, 'gia-su-ielts/public/index.html'));
+// Tham số: [--cau-truc] [ban-goc.html] [ban-moi/index.html]
+const ARGS = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const GOC = resolve(ARGS[0] || join(ROOT, 'tools/.goc/index.html'));
+const MOI = resolve(ARGS[1] || join(ROOT, 'gia-su-ielts/public/index.html'));
+const CHI_CAU_TRUC = process.argv.includes('--cau-truc') || !existsSync(GOC);
 const PUB = dirname(MOI);
 
 let loi = 0;
@@ -71,10 +75,13 @@ function diff(a, b) {
   return out;
 }
 
-const goc = readFileSync(GOC, 'utf8');
 const moi = readFileSync(MOI, 'utf8');
-console.log(`Bản gốc: ${GOC}\nBản mới: ${MOI}`);
+const goc = CHI_CAU_TRUC ? '' : readFileSync(GOC, 'utf8');
+console.log(CHI_CAU_TRUC ? `Bản mới: ${MOI}\n(bỏ qua bước 1–3: ${existsSync(GOC) ? 'chạy với --cau-truc' : 'không có bản gốc ' + GOC})` : `Bản gốc: ${GOC}\nBản mới: ${MOI}`);
 
+// Bước 1–3 so với bản gốc: chỉ dùng cho lần tách file. Sau khi đã sửa code hay dữ liệu thì các bước này
+// sẽ báo khác (đúng như mong đợi) — khi đó chạy với --cau-truc để chỉ kiểm tra bước 4–5.
+if (!CHI_CAU_TRUC) {
 // ---------- 1. HTML ngoài <style>/<script> ----------
 tieuDe('1. HTML ngoài <style>/<script>');
 const khung = (h) => lines(h.replace(/<style>[\s\S]*?<\/style>/g, '<style>\n</style>').replace(/<script>[\s\S]*?<\/script>/g, '<script>\n</script>'));
@@ -209,6 +216,8 @@ const trung = [...khaiBao].filter(([, fs]) => fs.length > 1);
 if (trung.length) trung.forEach(([t, fs]) => sai(`${t} khai báo ${fs.length} lần: ${fs.join(', ')}`));
 else ok(`${khaiBao.size} tên khai báo ở cấp ngoài cùng, không trùng`);
 
+} // hết bước 1–3
+
 // ---------- 4. SHELL trong sw.js ----------
 tieuDe('4. SHELL trong sw.js');
 let sw = '';
@@ -244,5 +253,5 @@ else ok(`không có file .md, .dev.vars, .env hay .wrangler (${tatCa.length} fil
 if (tatCa.includes('_worker.js')) ok('_worker.js nằm ở gốc public/');
 else sai('thiếu public/_worker.js (phải nằm ở gốc thư mục kéo thả)');
 
-console.log(loi ? `\nKẾT QUẢ: ${loi} lỗi` : '\nKẾT QUẢ: KHỚP với bản gốc');
+console.log(loi ? `\nKẾT QUẢ: ${loi} lỗi` : CHI_CAU_TRUC ? '\nKẾT QUẢ: ĐẠT (bước 4–5)' : '\nKẾT QUẢ: KHỚP với bản gốc');
 process.exit(loi ? 1 : 0);
