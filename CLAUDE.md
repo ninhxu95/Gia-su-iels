@@ -24,10 +24,12 @@
 ## Deploy
 
 - Chỉ kéo thả thư mục **`gia-su-ielts/public/`** lên Cloudflare Pages, **không kéo cả repo**.
+- Deploy vào **đúng project Cloudflare đang có** (mở project → Create deployment), **không tạo project mới**: project mới có tên miền mới nên người dùng mất tiến độ (localStorage gắn với tên miền).
 - `_worker.js` phải nằm ở **gốc** thư mục đó (`public/_worker.js`).
 - Trên Cloudflare cần binding Workers AI tên `AI` và/hoặc secret `GROQ_API_KEY`.
 - `tools/.goc/` (bản gốc dùng để so khi tách file) chỉ có trên máy, không commit, không deploy.
 - Trước khi deploy: `node tools/kiem-tra-tach.mjs --cau-truc` phải báo **ĐẠT**.
+- Deploy xong mở `/api/ai` để kiểm tra có `ready: true`.
 
 ## Khi làm việc với… thì đọc file…
 
