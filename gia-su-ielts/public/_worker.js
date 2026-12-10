@@ -1,5 +1,6 @@
-// Cloudflare Pages — _worker.js (chạy được khi kéo thả thư mục lên Cloudflare)
+// Cloudflare Pages — _worker.js (phải nằm ở gốc thư mục output gia-su-ielts/public)
 // /api/ai  : gia sư AI. GET -> { ready, providers } ; POST { prompt } -> { text }
+// /gia_su_ielts…: địa chỉ cũ, chuyển 301 về /.
 // Các đường dẫn khác: trả file tĩnh (index.html, sw.js, ...).
 //
 // Gọi Cloudflare Workers AI trước (binding tên AI). Nếu lỗi hoặc hết lượt,
@@ -91,6 +92,8 @@ async function ask(request, env) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    // Địa chỉ cũ (trước khi tách file, app nằm ở /gia_su_ielts/): chuyển hẳn về trang chính.
+    if (pathname.startsWith('/gia_su_ielts')) return Response.redirect(new URL('/', request.url).href, 301);
     if (pathname === '/api/ai') {
       if (request.method === 'GET') return status(env);
       if (request.method === 'POST') return ask(request, env);
