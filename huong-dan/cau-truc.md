@@ -12,7 +12,7 @@ tools/
   .goc/index.html           bản index.html gốc trước khi tách — chỉ có trên máy, không commit
 gia-su-ielts/
   .dev.vars                 (tự tạo, không commit) khóa để chạy thử AI bằng wrangler
-  public/                   ← THƯ MỤC KÉO THẢ LÊN CLOUDFLARE PAGES
+  public/                   ← THƯ MỤC OUTPUT CỦA CLOUDFLARE PAGES (chỉ thư mục này được deploy)
     index.html              chỉ có <head>, khung <body>, các thẻ <link> và <script src>
     app.css                 toàn bộ giao diện (màu, sáng/tối, khung trang, thành phần)
     data/
@@ -38,6 +38,37 @@ gia-su-ielts/
     manifest.webmanifest    thông tin cài app (PWA)
     icon.svg                biểu tượng
 ```
+
+## Deploy (Cloudflare Pages kết nối GitHub)
+
+- Project Cloudflare `gia-su-iels` kết nối repo này. **Gộp vào `main` là tự deploy production.**
+- Mỗi nhánh hoặc PR có bản xem trước tại `https://<tên-nhánh>.gia-su-iels.pages.dev` (bot Cloudflare ghi link trong PR).
+- Cài đặt build trên Cloudflare: Build command **để trống**, Build output directory = **`gia-su-ielts/public`**, Root directory **để trống**. Không có bước build: Cloudflare đưa nguyên thư mục này lên.
+- **Đổi tên hoặc chuyển thư mục `gia-su-ielts/public/`** thì phải sửa Build output directory trên Cloudflare **ngay lúc gộp**, nếu không trang sẽ 404.
+- Chỉ `gia-su-ielts/public/` được deploy. `huong-dan/`, `tools/`, `CLAUDE.md` nằm ngoài nên không lên web.
+- **Không tạo project Cloudflare mới**: tên miền đổi thì người dùng mất tiến độ, vì localStorage gắn với tên miền.
+- **Trước khi gộp PR**: mở link xem trước, thử trên trình duyệt thật.
+- **Sau mỗi lần deploy** (xem trước hoặc production), kiểm tra:
+  - `/` mở được app;
+  - `/api/ai` trả `ready: true`;
+  - `/CLAUDE.md` **không** hiện nội dung file (trả về trang app là đúng);
+  - `/gia_su_ielts/` chuyển về `/`.
+
+### Binding và secret trên Cloudflare
+
+Chỉ ghi **tên**, không bao giờ ghi giá trị.
+
+| Tên | Loại | Dùng cho |
+|---|---|---|
+| `AI` | Workers AI | Gia sư AI (`/api/ai`) |
+| `GROQ_API_KEY` | Secret | Gia sư AI, nguồn dự phòng Groq |
+| `DEVICES` | KV (namespace `gia-su-ielts-devices`) | Tính năng mã truy cập AI sắp làm. **Hiện chưa dùng.** |
+| `ADMIN_PASSWORD` | Secret | Tính năng mã truy cập AI sắp làm. **Hiện chưa dùng.** |
+| `SECRET` | Secret | Tính năng mã truy cập AI sắp làm. **Hiện chưa dùng.** |
+
+- `_worker.js` hiện chỉ dùng `env.AI`, `env.GROQ_API_KEY` và `env.ASSETS` (Pages tự có).
+- Thêm binding hoặc secret mới thì thêm cho **cả Production và Preview**, rồi cập nhật bảng này và `CLAUDE.md`.
+- Tên binding không được trùng tên biến.
 
 ## Thứ tự nạp script (bắt buộc)
 
@@ -93,6 +124,7 @@ Vì sao chạy được khi tách thành nhiều file:
 
 - `GET /api/ai` → `{ ready, providers }`. `POST /api/ai { prompt }` → `{ text }` hoặc `{ error }` (thông báo tiếng Việt).
 - Thứ tự: Cloudflare Workers AI (binding `AI`) trước, lỗi hoặc hết lượt thì chuyển sang Groq (secret `GROQ_API_KEY`). Prompt tối đa 8000 ký tự.
+- Đường dẫn bắt đầu bằng `/gia_su_ielts` (địa chỉ cũ, trước khi tách file app nằm ở `/gia_su_ielts/`): trả **301 về `/`**. Bước này nằm ở đầu hàm xử lý.
 - Mọi đường dẫn khác: `env.ASSETS.fetch(request)` trả file tĩnh trong `public/`. Cloudflare không phục vụ chính file `_worker.js` cho người xem.
 
 ### Chạy thử AI trên máy bằng wrangler (tùy chọn)
