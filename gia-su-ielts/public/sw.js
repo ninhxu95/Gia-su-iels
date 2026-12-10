@@ -1,6 +1,6 @@
 // Service worker: mở được khi mất mạng; riêng /api/ luôn đi qua mạng.
 // Thêm, đổi tên hay xóa file trong public/ thì cập nhật SHELL và tăng số phiên bản CACHE.
-const CACHE = 'gia-su-ielts-v3';
+const CACHE = 'gia-su-ielts-v4';
 const SHELL = [
   '/',
   '/index.html',
@@ -45,7 +45,8 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          caches.open(CACHE).then((c) => c.put('/index.html', res.clone()));
+          const copy = res.clone(); // sao chép ngay, trước khi trình duyệt đọc res
+          caches.open(CACHE).then((c) => c.put('/index.html', copy));
           return res;
         })
         .catch(() => caches.match('/index.html'))
