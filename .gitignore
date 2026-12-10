@@ -1,1 +1,11 @@
+# Bản gốc index.html để so khi tách file — chỉ có trên máy
 tools/.goc/
+
+# Khóa bí mật và dữ liệu của wrangler khi chạy thử trên máy — KHÔNG commit (repo Public)
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+.wrangler/
+node_modules/
+.DS_Store

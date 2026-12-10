@@ -2,7 +2,7 @@
 // (gia-su-ielts/public/index.html + app.css + các file JS theo đúng thứ tự nạp).
 // Chạy: node tools/kiem-tra-tach.mjs [ban-goc.html] [ban-moi/index.html]
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -234,6 +234,15 @@ else {
   if (khongCo.length) sai('SHELL có file không tồn tại trong public/: ' + khongCo.join(', '));
   if (!thieu.length && !thua.length && !lap.length && !tuongDoi.length && !khongCo.length) ok(`SHELL khớp index.html: ${shell.length} mục, file nào cũng có`);
 }
+
+// ---------- 5. Thư mục deploy public/ ----------
+tieuDe('5. Thư mục deploy public/');
+const tatCa = readdirSync(PUB, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath ?? e.path, e.name).slice(PUB.length + 1));
+const cam = tatCa.filter((f) => /\.md$/i.test(f) || /(^|\/)\.(dev\.vars|env)(\..*)?$/.test(f) || /(^|\/)\.wrangler\//.test(f));
+if (cam.length) sai('public/ có file không được deploy (.md, khóa bí mật, .wrangler): ' + cam.join(', '));
+else ok(`không có file .md, .dev.vars, .env hay .wrangler (${tatCa.length} file)`);
+if (tatCa.includes('_worker.js')) ok('_worker.js nằm ở gốc public/');
+else sai('thiếu public/_worker.js (phải nằm ở gốc thư mục kéo thả)');
 
 console.log(loi ? `\nKẾT QUẢ: ${loi} lỗi` : '\nKẾT QUẢ: KHỚP với bản gốc');
 process.exit(loi ? 1 : 0);
