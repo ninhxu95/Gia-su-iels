@@ -1,6 +1,6 @@
-// Service worker: mở được khi mất mạng; riêng /api/ luôn đi qua mạng.
+// Service worker: mở được khi mất mạng; riêng /api/ và /quan-tri/ luôn đi qua mạng, không lưu cache.
 // Thêm, đổi tên hay xóa file trong public/ thì cập nhật SHELL và tăng số phiên bản CACHE.
-const CACHE = 'gia-su-ielts-v4';
+const CACHE = 'gia-su-ielts-v5';
 const SHELL = [
   '/',
   '/index.html',
@@ -39,14 +39,20 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  // Trang quản trị: không đi qua service worker, không lưu cache.
+  if (url.pathname === '/quan-tri' || url.pathname.startsWith('/quan-tri/')) return;
 
   // Trang chính: ưu tiên mạng để luôn có bản mới, mất mạng thì dùng bản đã lưu.
+  // Chỉ lưu làm /index.html khi đúng là trang chính (/ hoặc /index.html) và tải thành công.
   if (req.mode === 'navigate') {
+    const trangChinh = url.pathname === '/' || url.pathname === '/index.html';
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone(); // sao chép ngay, trước khi trình duyệt đọc res
-          caches.open(CACHE).then((c) => c.put('/index.html', copy));
+          if (trangChinh && res.ok) {
+            const copy = res.clone(); // sao chép ngay, trước khi trình duyệt đọc res
+            caches.open(CACHE).then((c) => c.put('/index.html', copy));
+          }
           return res;
         })
         .catch(() => caches.match('/index.html'))
