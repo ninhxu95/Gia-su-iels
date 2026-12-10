@@ -1,0 +1,303 @@
+// Lõi ứng dụng: hằng số, lưu trữ (giaSuIELTS.v1), giọng đọc, micro, gia sư AI,
+// giao diện chung, điều hướng (PAGES, ACT) và bộ câu hỏi dùng chung.
+
+/* =====================================================================
+   LÕI ỨNG DỤNG
+   ===================================================================== */
+const LEVELS = ['Pre-A1','A1','A2','B1','B2'];
+const ROADMAP = [
+  ['Pre-A1','~2.0–3.0','Bảng chữ cái, IPA, chào hỏi, số đếm'],
+  ['A1','3.0–3.5','Câu đơn, to be, hiện tại đơn, từ vựng hằng ngày'],
+  ['A2','3.5–4.5','Quá khứ, tương lai, so sánh, kể chuyện ngắn'],
+  ['B1','4.5–5.5','Điều kiện, bị động, nêu và giải thích ý kiến'],
+  ['B2','5.5–6.5','Viết học thuật, tranh luận, từ vựng chủ đề IELTS'],
+];
+const INTERVALS = [1,2,4,7,15,30];
+const LEARNED_AT = 3; // "đã thuộc" khi đã qua mốc ôn 4 ngày
+const DAILY_GOAL = 30;
+const SKILLS = {pron:'Phát âm',vocab:'Từ vựng',sentence:'Đặt câu',grammar:'Ngữ pháp',writing:'Viết',speaking:'Nói',listening:'Nghe',reading:'Đọc'};
+const MISTAKE_TYPES = {pron:'Phát âm',vocab:'Từ vựng / chính tả',gram:'Ngữ pháp'};
+const TASKS = [
+  {k:'pron',min:5,t:'Luyện phát âm',d:'Bài tiếp theo trong lộ trình'},
+  {k:'review',min:7,t:'Ôn từ đến hạn',go:'#/vocab/review'},
+  {k:'new',min:6,t:'5 từ mới',d:'Học theo chủ đề, nghe và kiểm tra',go:'#/vocab/new'},
+  {k:'sent',min:5,t:'Đặt 2 câu cho gia sư sửa',go:'#/vocab/sentence'},
+  {k:'rot',min:8,t:'Kỹ năng hôm nay'},
+];
+// Kỹ năng xoay vòng, mở dần theo trình độ (min/max = chỉ số trong LEVELS)
+const ROTATION = [
+  {id:'letters',t:'Nghe chữ cái',go:'#/start/alphabet',min:0,max:0},
+  {id:'spell',t:'Nghe đánh vần',go:'#/start/spell',min:0,max:1},
+  {id:'listen',t:'Nghe → chọn từ',go:'#/vocab/review/lw',min:0},
+  {id:'endings',t:'Âm cuối & đuôi -s/-ed',go:'#/pron/endings',min:1},
+  {id:'stress',t:'Trọng âm & ngữ điệu',go:'#/pron/stress',min:2},
+];
+
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick = (a,n)=>shuffle(a).slice(0,n);
+const dayNum = (d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5);
+const dayKey = n=>new Date(n*864e5).toISOString().slice(0,10);
+
+// ---------- từ vựng ----------
+const WORDS = [], WMAP = {};
+WORD_LISTS.forEach(g=>g.words.trim().split('\n').forEach(line=>{
+  const [w,ipa,pos,vi] = line.split('|').map(s=>s.trim());
+  if(!w || WMAP[w.toLowerCase()]) return;
+  const o = {w,ipa,pos,vi,lv:g.level,tp:g.topic};
+  WORDS.push(o); WMAP[w.toLowerCase()] = o;
+}));
+const DMAP = {};
+WORD_DETAILS.forEach(([w,ex,exVi,col,fam,conf])=>DMAP[w]={ex,exVi,col,fam,conf});
+
+// ---------- lưu trữ ----------
+const KEY = 'giaSuIELTS.v1';
+const DEFAULTS = {settings:{band:'6.0',months:12,level:'Pre-A1',accent:'en-GB',voice:'',rate:0.8,theme:'light',ipa:true,vi:true},
+  onboarded:false,starter:{},pronDone:{},words:{},aiCards:{},mistakes:[],stats:{},minutes:{},days:[],today:{},drafts:{}};
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
+const saved = load();
+const S = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), saved, {settings:{...DEFAULTS.settings,...(saved.settings||{})}});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Không lưu được tiến độ (bộ nhớ trình duyệt đầy hoặc bị chặn).')}}
+
+const card = w=>Object.assign({}, WMAP[String(w).toLowerCase()], DMAP[w], S.aiCards[w]);
+const learnedCount = lv=>WORDS.filter(w=>(!lv||w.lv===lv) && (S.words[w.w]?.s>=LEARNED_AT)).length;
+const dueWords = ()=>WORDS.filter(w=>S.words[w.w] && S.words[w.w].due<=dayNum());
+const lvIdx = ()=>Math.max(0,LEVELS.indexOf(S.settings.level));
+const isBeginner = ()=>lvIdx()<=1;
+function rotToday(){const i=lvIdx(), list=ROTATION.filter(r=>i>=r.min&&(r.max==null||i<=r.max)); return list[dayNum()%list.length]}
+const nextLesson = ()=>{const i=PRON_LESSONS.findIndex((_,k)=>!S.pronDone[k]); return i<0?null:i};
+const pronGo = ()=>{const i=nextLesson(); return i==null?'#/pron/quiz':'#/pron/path/'+i};
+
+function today(){const k=dayKey(dayNum()); if(S.today.date!==k) S.today={date:k,done:{},sent:0}; return S.today}
+function touchDay(){const k=dayKey(dayNum()); if(!S.days.includes(k)){S.days.push(k); if(S.days.length>400) S.days=S.days.slice(-400)}}
+function streak(){const set=new Set(S.days); let n=dayNum(); if(!set.has(dayKey(n))) n--; let c=0; while(set.has(dayKey(n))){c++;n--} return c}
+function complete(k){const t=today(); if(t.done[k]) return; t.done[k]=true; touchDay(); save(); const task=TASKS.find(x=>x.k===k); toast('✓ Xong: '+(k==='rot'?rotToday().t:task.t)+' 🎉')}
+function rotDone(id){if(rotToday().id===id) complete('rot')}
+function stat(skill,ok){const s=S.stats[skill]||(S.stats[skill]={c:0,t:0}); s.t++; if(ok) s.c++; touchDay(); save()}
+function addMistake(type,wrong,right,note,say){
+  const m=S.mistakes.find(x=>x.type===type&&x.wrong===wrong&&x.right===right);
+  if(m){m.n=(m.n||1)+1; m.done=false; m.ts=Date.now(); if(note) m.note=note}
+  else S.mistakes.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,wrong,right,note:note||'',say:say||'',n:1,done:false,ts:Date.now()});
+  if(S.mistakes.length>500) S.mistakes.length=500;
+  save();
+}
+function grade(w,ok){
+  const r=S.words[w]||(S.words[w]={s:0,due:0,ok:0,bad:0});
+  if(ok){r.s=Math.min(r.s+1,INTERVALS.length); r.ok++}
+  else {r.s=0; r.bad++; addMistake('vocab','',`${w} = ${card(w).vi}`,'Quên nghĩa — ôn lại thẻ từ này',w)}
+  r.due=dayNum()+INTERVALS[Math.max(r.s-1,0)];
+  stat('vocab',ok);
+}
+
+// Đếm phút học: cộng 15 giây mỗi lần nếu đang mở app và có thao tác trong 2 phút gần nhất
+let lastAct=Date.now();
+['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>lastAct=Date.now(),{passive:true}));
+setInterval(()=>{if(document.visibilityState==='visible' && Date.now()-lastAct<12e4){const k=dayKey(dayNum()); S.minutes[k]=Math.round(((S.minutes[k]||0)+0.25)*100)/100; save()}},15000);
+
+// ---------- giọng đọc ----------
+const TTS = 'speechSynthesis' in window;
+let voices = [];
+function loadVoices(){voices=TTS?speechSynthesis.getVoices():[]; if(route.p==='settings') render()}
+const voicesFor = lang=>voices.filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(lang.toLowerCase()));
+// Trên iPhone/iPad chỉ gọi hàm này trực tiếp trong lượt bấm của người dùng.
+function speak(text,opt={}){
+  if(!TTS){toast('Trình duyệt này chưa hỗ trợ đọc tiếng Anh.'); return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text), lang=S.settings.accent, list=voicesFor(lang);
+  u.lang=lang;
+  const v=list.find(x=>x.name===S.settings.voice)||list.find(x=>/enhanced|premium|natural/i.test(x.name))||list[0];
+  if(v) u.voice=v;
+  u.rate=opt.rate||S.settings.rate;
+  u.pitch=opt.pitch||1;
+  speechSynthesis.speak(u);
+}
+
+// ---------- micro (giọng nói → chữ) ----------
+const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+const micBtn = target=>SR?`<button class="btn ghost" data-act="mic" data-target="${target}">${ICON.mic} Nói</button>`:'';
+// Nút "Nói thử": nói một từ/câu, máy nghe và so với mẫu
+const checkBtn = t=>SR?`<button class="btn sm ghost" data-act="check" data-t="${esc(t)}">${ICON.mic} Nói thử</button>`:'';
+const normSay = s=>String(s).toLowerCase().replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
+
+// ---------- gia sư AI ----------
+let AIST = {s:'off',providers:[]};
+const AI_LABEL = {ok:'Gia sư đã kết nối',nokey:'Chưa có nguồn AI',off:'Chưa kết nối máy chủ'};
+async function checkAI(){
+  try{const r=await fetch('/api/ai',{cache:'no-store'}); const j=await r.json(); AIST={s:j.ready?'ok':'nokey',providers:j.providers||[]}}
+  catch(e){AIST={s:'off',providers:[]}}
+  renderTools(); if(route.p==='settings') render();
+}
+const tutor = ()=>`Bạn là gia sư tiếng Anh thân thiện cho người Việt học từ con số 0, mục tiêu IELTS band ${S.settings.band}, trình độ hiện tại ${S.settings.level}. Luôn giải thích bằng tiếng Việt đơn giản, ngắn gọn; kèm IPA khi nói về phát âm.${isBeginner()?' Học viên rất mới: mỗi giải thích tối đa 1–2 câu tiếng Việt ngắn, chỉ nêu tối đa 3 lỗi quan trọng nhất, tránh thuật ngữ (nếu dùng thì giải thích ngay), câu gợi ý phải đơn giản.':''} Chỉ trả về MỘT đối tượng JSON hợp lệ, không thêm chữ nào khác.`;
+function parseJSON(t){
+  try{return JSON.parse(t)}catch(e){
+    const a=t.indexOf('{'), b=t.lastIndexOf('}');
+    if(a>=0&&b>a) return JSON.parse(t.slice(a,b+1));
+    throw new Error('Gia sư trả lời không đúng định dạng');
+  }
+}
+async function ai(prompt){
+  const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),45000);
+  let r;
+  try{r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt}),signal:ctl.signal})}
+  catch(e){throw new Error(e.name==='AbortError'?'Gia sư trả lời quá lâu — bấm thử lại nhé':'Không kết nối được máy chủ — kiểm tra mạng nhé')}
+  finally{clearTimeout(timer)}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||('Máy chủ báo lỗi '+r.status));
+  return parseJSON(j.text||'');
+}
+function runAI(el,prompt,render){
+  el.innerHTML='<div class="loading"><i></i><i></i><i></i> Gia sư đang xem…</div>';
+  ai(prompt).then(d=>render(d,el)).catch(e=>{
+    el.innerHTML=`<div class="soft"><b>Gia sư chưa trả lời được 🌷</b><div class="small muted">${esc(e.message)}</div><button class="btn sm" style="margin-top:8px">Thử lại</button></div>`;
+    el.querySelector('button').onclick=()=>runAI(el,prompt,render);
+  });
+}
+
+// ---------- giao diện chung ----------
+const sv = p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON = {
+  home:sv('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+  pron:sv('<path d="M4 11v2M8 8v8M12 5v14M16 8v8M20 11v2"/>'),
+  vocab:sv('<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/>'),
+  practice:sv('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  progress:sv('<path d="M5 20V11M11 20V5M17 20v-6M2 20h20"/>'),
+  docs:sv('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>'),
+  settings:sv('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>'),
+  sound:sv('<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>'),
+  mic:sv('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>'),
+  moon:sv('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+  sun:sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  check:sv('<path d="M5 12l5 5L20 7"/>'),
+  start:sv('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.3 6L12 16.4 6.6 19.4l1.3-6L3.4 9.3l6-.7z"/>'),
+};
+const sayBtn = (t,rate)=>`<button class="say" data-act="say" data-t="${esc(t)}"${rate?` data-rate="${rate}"`:''} aria-label="Nghe">${ICON.sound}</button>`;
+const slowBtn = t=>`<button class="btn sm ghost" data-act="say" data-t="${esc(t)}" data-rate="0.6">🐢 Chậm</button>`;
+const tabs = (base,list,cur)=>`<nav class="tabs">${list.map(([k,t])=>`<a href="#/${base}/${k}" class="${k===cur?'on':''}">${t}</a>`).join('')}</nav>`;
+const quizCard = ()=>`<div class="card hide" id="quizCard" style="margin-top:14px"><div id="quiz"></div></div>`;
+function ring(v,total,label){
+  const r=56, c=2*Math.PI*r, p=total?Math.min(v/total,1):0;
+  return `<div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="${r}" fill="none" stroke="var(--pink)" stroke-width="12"/><circle cx="66" cy="66" r="${r}" fill="none" stroke="var(--p)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}"/></svg><div class="in"><div><b>${v}</b><span class="small muted">/${total} ${label}</span></div></div></div>`;
+}
+function toast(m,ms=2800){const t=$('#toast'); t.innerHTML=`<div class="toast">${esc(m)}</div>`; clearTimeout(toast.h); toast.h=setTimeout(()=>t.innerHTML='',ms)}
+function openModal(html){$('#modal').innerHTML=`<div class="modal" data-act="close-bg"><div class="sheet" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Đóng">×</button>${html}</div></div>`}
+function closeModal(){$('#modal').innerHTML=''}
+
+const NAV = [['home','Trang chủ'],['pron','Phát âm'],['vocab','Từ vựng'],['practice','Luyện'],['progress','Tiến độ']];
+const EXTRA = [['start','Nhập môn'],['docs','Tài liệu'],['settings','Cài đặt']];
+const TITLES = {start:'Nhập môn',home:'Trang chủ',pron:'Phát âm',vocab:'Từ vựng',practice:'Luyện tập',progress:'Tiến độ',docs:'Tài liệu',settings:'Cài đặt'};
+function renderNav(){
+  const link=([k,t])=>`<a href="#/${k}" data-nav="${k}">${ICON[k]}<span>${t}</span></a>`;
+  $('#side').innerHTML=`<div class="brand"><img src="icon.svg" alt=""><div><b>Gia sư IELTS</b><span>Từ con số 0 đến band mục tiêu</span></div></div>${NAV.map(link).join('')}<div class="grow"></div>${EXTRA.map(link).join('')}`;
+  $('#bnav').innerHTML=NAV.map(link).join('');
+}
+function renderTools(){
+  const s=S.settings;
+  $('#tools').innerHTML=`<button class="pill ${s.ipa?'on':''}" data-act="tog-ipa" title="Bật/tắt IPA">IPA</button><button class="pill ${s.vi?'on':''}" data-act="tog-vi" title="Bật/tắt bản dịch tiếng Việt">VI</button><button class="pill" data-act="rate" title="Tốc độ đọc">${s.rate}x</button><button class="pill" data-act="theme" aria-label="Chế độ sáng/tối">${s.theme==='dark'?ICON.sun:ICON.moon}</button><a class="pill" href="#/settings" title="${AI_LABEL[AIST.s]}"><span class="dot ${AIST.s==='ok'?'ok':AIST.s==='nokey'?'warn':''}"></span><span class="m-hide">AI</span></a><a class="pill m-only" href="#/docs" aria-label="Tài liệu">${ICON.docs}</a>`;
+}
+function applyPrefs(){
+  const s=S.settings;
+  document.documentElement.dataset.theme=s.theme;
+  document.body.classList.toggle('no-ipa',!s.ipa);
+  document.body.classList.toggle('no-vi',!s.vi);
+  $('meta[name=theme-color]').content=s.theme==='dark'?'#1C1517':'#E05A6D';
+}
+
+// ---------- điều hướng ----------
+let route = {p:'home',a:[]};
+const PAGES = {}, ACT = {}, mount = [];
+const later = fn=>mount.push(fn);
+function render(){
+  const parts=location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
+  const p=PAGES[parts[0]]?parts[0]:'home';
+  route={p,a:parts.slice(1)};
+  document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===p));
+  $('#title').textContent=TITLES[p];
+  const v=$('#view'); v.classList.remove('view'); void v.offsetWidth; v.classList.add('view');
+  v.innerHTML=PAGES[p](route.a);
+  mount.splice(0).forEach(f=>f());
+}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]'); if(el&&ACT[el.dataset.act]) ACT[el.dataset.act](el,e)});
+ACT.say = el=>speak(el.dataset.t,{rate:+el.dataset.rate||0});
+ACT.close = closeModal;
+ACT['close-bg'] = (el,e)=>{if(e.target===el) closeModal()};
+const prefChanged = ()=>{save(); applyPrefs(); renderTools(); if(route.p==='settings') render()};
+ACT['tog-ipa'] = ()=>{S.settings.ipa=!S.settings.ipa; prefChanged()};
+ACT['tog-vi'] = ()=>{S.settings.vi=!S.settings.vi; prefChanged()};
+ACT.rate = ()=>{const r=[0.6,0.8,1]; S.settings.rate=r[(r.indexOf(S.settings.rate)+1)%r.length]; prefChanged(); toast('Tốc độ đọc: '+S.settings.rate+'x')};
+ACT.theme = ()=>{S.settings.theme=S.settings.theme==='dark'?'light':'dark'; prefChanged()};
+ACT['theme-set'] = el=>{S.settings.theme=el.dataset.v; prefChanged()};
+ACT.mic = b=>{
+  const el=document.getElementById(b.dataset.target), r=new SR();
+  r.lang=S.settings.accent; r.interimResults=false;
+  b.disabled=true; b.textContent='… đang nghe';
+  r.onresult=e=>{el.value=(el.value.trim()?el.value.trim()+' ':'')+e.results[0][0].transcript; el.dispatchEvent(new Event('input'))};
+  r.onerror=e=>toast('Micro chưa nghe được ('+e.error+'). Bạn gõ câu trả lời nhé.');
+  r.onend=()=>{b.disabled=false; b.innerHTML=ICON.mic+' Nói'};
+  try{r.start()}catch(e){r.onend()}
+};
+ACT.check = b=>{
+  const target=b.dataset.t, r=new SR(), old=b.innerHTML;
+  r.lang=S.settings.accent; r.interimResults=false; r.maxAlternatives=5;
+  b.disabled=true; b.textContent='… đang nghe';
+  r.onresult=e=>{
+    const alts=Array.from(e.results[0]).map(a=>a.transcript), want=normSay(target);
+    const ok=alts.some(a=>{const n=normSay(a); return n===want||(' '+n+' ').includes(' '+want+' ')});
+    stat('pron',ok);
+    if(ok) toast('✓ Chuẩn rồi! Máy nghe đúng "'+target+'"',3500);
+    else {toast('Máy nghe thành "'+alts[0]+'". Bấm loa nghe mẫu rồi thử lại nhé.',4500); addMistake('pron',alts[0],target,'Nói thử chưa chuẩn',target)}
+  };
+  r.onerror=e=>toast(e.error==='not-allowed'?'Bạn cần cho phép app dùng micro.':'Chưa nghe rõ, thử nói to và gần micro hơn nhé.',3500);
+  r.onend=()=>{b.disabled=false; b.innerHTML=old};
+  try{r.start()}catch(e){r.onend()}
+};
+
+// ---------- bộ máy câu hỏi dùng chung ----------
+// item: {q, opts[], ans, say?, auto?, explain?, sayAfter?} hoặc thẻ lật {flip:true, q, back, ans:1}
+let Q = null;
+function launch(make){
+  const c=make();
+  if(!c.items.length){toast('Không còn mục nào để luyện 🎉'); return}
+  Q={...c,make,i:0,score:0,picked:null,flipped:false,ended:false};
+  const box=$('#quizCard'); box.classList.remove('hide');
+  renderQuiz(); speakItem();
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function speakItem(){const it=Q&&Q.items[Q.i]; if(it&&it.auto) speak(it.say)}
+function renderQuiz(){
+  const box=$('#quiz'); if(!box||!Q) return;
+  const n=Q.items.length;
+  if(Q.i>=n){
+    if(!Q.ended){Q.ended=true; Q.onDone&&Q.onDone(Q.score,n)}
+    const pct=Math.round(Q.score/n*100);
+    box.innerHTML=`<div class="qq"><div style="font-size:56px">${pct>=80?'🏆':pct>=50?'👏':'🌱'}</div><h2>${Q.score}/${n} câu đúng</h2><p class="muted">${pct>=80?'Xuất sắc! Giữ phong độ nhé.':pct>=50?'Khá lắm! Câu sai đã được ghi vào sổ lỗi.':'Không sao — nghe lại vài lần rồi làm lại nhé.'}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="q-again">Làm lại</button><a class="btn ghost" href="#/home">Về trang chủ</a></div></div>`;
+    return;
+  }
+  const it=Q.items[Q.i], ans=Q.picked!=null;
+  let body;
+  if(it.flip){
+    body=Q.flipped
+      ? `<div class="flip"><div>${it.back}</div></div><div class="opts"><button class="opt no" data-act="q-ans" data-j="0">Chưa nhớ</button><button class="opt ok" data-act="q-ans" data-j="1">Đã nhớ</button></div>`
+      : `<div class="flip"><div>${it.q}</div></div><div class="row" style="justify-content:center;margin-top:14px">${sayBtn(it.say)}<button class="btn pri" data-act="q-flip">Lật thẻ</button></div>`;
+  } else {
+    body=`<div class="qq">${it.q}</div>${it.say?`<button class="play" data-act="q-say" aria-label="Nghe lại">${ICON.sound}</button>`:''}
+    <div class="opts">${it.opts.map((o,j)=>`<button class="opt ${ans&&j===it.ans?'ok':''} ${ans&&j===Q.picked&&j!==it.ans?'no':''}" data-act="q-ans" data-j="${j}" ${ans?'disabled':''}>${o}</button>`).join('')}</div>
+    ${ans?`<div class="fb ${Q.picked===it.ans?'ok':'no'}">${Q.picked===it.ans?'✓ Chính xác!':'✗ Chưa đúng.'} ${it.explain||''}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn pri" data-act="q-next">${Q.i+1<n?'Câu tiếp →':'Xem kết quả'}</button></div>`:''}`;
+  }
+  box.innerHTML=`<div class="row between small muted"><span>${esc(Q.title||'')}</span><span>Câu ${Q.i+1}/${n} · ✓ ${Q.score}</span></div><div class="bar" style="margin:8px 0 14px"><i style="width:${Q.i/n*100}%"></i></div>${body}`;
+}
+ACT['q-say'] = ()=>{const it=Q&&Q.items[Q.i]; if(it) speak(it.say)};
+ACT['q-flip'] = ()=>{Q.flipped=true; renderQuiz()};
+ACT['q-ans'] = el=>{
+  const it=Q.items[Q.i];
+  if(Q.picked!=null && !it.flip) return;
+  const ok=+el.dataset.j===it.ans;
+  if(ok) Q.score++;
+  Q.onAnswer&&Q.onAnswer(it,ok);
+  if(it.flip){Q.i++; Q.flipped=false; renderQuiz(); return}
+  Q.picked=+el.dataset.j;
+  if(it.sayAfter) speak(it.sayAfter);
+  renderQuiz();
+};
+ACT['q-next'] = ()=>{Q.i++; Q.picked=null; renderQuiz(); speakItem()};
+ACT['q-again'] = ()=>launch(Q.make);
