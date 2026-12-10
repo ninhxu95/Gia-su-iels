@@ -209,5 +209,31 @@ const trung = [...khaiBao].filter(([, fs]) => fs.length > 1);
 if (trung.length) trung.forEach(([t, fs]) => sai(`${t} khai báo ${fs.length} lần: ${fs.join(', ')}`));
 else ok(`${khaiBao.size} tên khai báo ở cấp ngoài cùng, không trùng`);
 
+// ---------- 4. SHELL trong sw.js ----------
+tieuDe('4. SHELL trong sw.js');
+let sw = '';
+try { sw = readFileSync(join(PUB, 'sw.js'), 'utf8'); } catch { sai('Không đọc được sw.js'); }
+const cache = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
+console.log('  CACHE = ' + cache);
+const shellTxt = (sw.match(/const SHELL = \[([\s\S]*?)\]/) || [])[1];
+if (shellTxt == null) sai('Không tìm thấy SHELL trong sw.js');
+else {
+  const shell = [...shellTxt.matchAll(/'([^']*)'/g)].map((m) => m[1]);
+  const can = new Set(['/', '/index.html',
+    ...[...moi.matchAll(/<link [^>]*href="([^"]+)"/g)].map((m) => m[1]),
+    ...[...moi.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1])]);
+  const thieu = [...can].filter((p) => !shell.includes(p));
+  const thua = shell.filter((p) => !can.has(p));
+  const lap = shell.filter((p, i) => shell.indexOf(p) !== i);
+  const tuongDoi = shell.filter((p) => !p.startsWith('/'));
+  const khongCo = shell.filter((p) => p !== '/' && !(() => { try { readFileSync(join(PUB, p)); return true; } catch { return false; } })());
+  if (thieu.length) sai('SHELL thiếu: ' + thieu.join(', '));
+  if (thua.length) sai('SHELL thừa (index.html không dùng): ' + thua.join(', '));
+  if (lap.length) sai('SHELL lặp: ' + lap.join(', '));
+  if (tuongDoi.length) sai('SHELL có đường dẫn tương đối: ' + tuongDoi.join(', '));
+  if (khongCo.length) sai('SHELL có file không tồn tại trong public/: ' + khongCo.join(', '));
+  if (!thieu.length && !thua.length && !lap.length && !tuongDoi.length && !khongCo.length) ok(`SHELL khớp index.html: ${shell.length} mục, file nào cũng có`);
+}
+
 console.log(loi ? `\nKẾT QUẢ: ${loi} lỗi` : '\nKẾT QUẢ: KHỚP với bản gốc');
 process.exit(loi ? 1 : 0);

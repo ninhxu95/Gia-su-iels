@@ -1,6 +1,26 @@
 // Service worker: mở được khi mất mạng; riêng /api/ luôn đi qua mạng.
-const CACHE = 'gia-su-ielts-v2';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+// Thêm, đổi tên hay xóa file trong public/ thì cập nhật SHELL và tăng số phiên bản CACHE.
+const CACHE = 'gia-su-ielts-v3';
+const SHELL = [
+  '/',
+  '/index.html',
+  '/app.css',
+  '/data/tu-vung.js',
+  '/data/chi-tiet-tu.js',
+  '/data/phat-am.js',
+  '/data/nhap-mon.js',
+  '/js/loi.js',
+  '/js/trang-chu.js',
+  '/js/phat-am.js',
+  '/js/tu-vung.js',
+  '/js/nhap-mon.js',
+  '/js/tien-do.js',
+  '/js/tai-lieu.js',
+  '/js/cai-dat.js',
+  '/js/khoi-dong.js',
+  '/manifest.webmanifest',
+  '/icon.svg',
+];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -25,24 +45,25 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          caches.open(CACHE).then((c) => c.put('./index.html', res.clone()));
+          caches.open(CACHE).then((c) => c.put('/index.html', res.clone()));
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match('/index.html'))
     );
     return;
   }
 
+  // Các file khác (css, js, icon…): cũng ưu tiên mạng để sửa dữ liệu xong là nhận bản mới ngay.
+  // Tải được thì cập nhật bản lưu; mất mạng thì dùng bản đã lưu.
   e.respondWith(
-    caches.match(req).then((hit) =>
-      hit ||
-      fetch(req).then((res) => {
+    fetch(req)
+      .then((res) => {
         if (res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy));
         }
         return res;
       })
-    )
+      .catch(() => caches.match(req).then((hit) => hit || Response.error()))
   );
 });
