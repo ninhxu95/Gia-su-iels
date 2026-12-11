@@ -120,11 +120,158 @@ function speak(text,opt={}){
 }
 
 // ---------- micro (giọng nói → chữ) ----------
+// MIC_LOG: nhật ký chẩn đoán, chỉ bật khi địa chỉ có ?mic=log (vd /?mic=log#/pron).
+// MIC_REUSE: true = dùng một đối tượng nhận giọng nói cho mọi lượt; false = tạo mới mỗi lượt.
+// Chỉ đọc reuse khi có mic=log: ?mic=log&reuse=0 → false (để so hai cách trên iPhone); học viên bình thường luôn true.
+const MIC_LOG = /(^|&)mic=log(&|$)/.test(location.search.slice(1));
+const MIC_REUSE = !(MIC_LOG && /(^|&)reuse=0(&|$)/.test(location.search.slice(1)));
+// MIC_CONT: chế độ thử ?mic=log&cont=1 → continuous=true; không có mic=log thì luôn false.
+const MIC_CONT = MIC_LOG && /(^|&)cont=1(&|$)/.test(location.search.slice(1));
 const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
 const micBtn = target=>SR?`<button class="btn ghost" data-act="mic" data-target="${target}">${ICON.mic} Nói</button>`:'';
 // Nút "Nói thử": nói một từ/câu, máy nghe và so với mẫu
 const checkBtn = t=>SR?`<button class="btn sm ghost" data-act="check" data-t="${esc(t)}">${ICON.mic} Nói thử</button>`:'';
 const normSay = s=>String(s).toLowerCase().replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
+// Mã lỗi của SpeechRecognition → câu dễ hiểu; mã khác dùng câu chung (other)
+const MIC_ERR = {
+  'not-allowed':'Bạn cần cho phép app dùng micro (trong cài đặt của trình duyệt).',
+  'service-not-allowed':'Máy chưa cho nhận giọng nói. Trên iPhone/iPad, bật Siri và Đọc chính tả trong Cài đặt rồi thử lại.',
+  'no-speech':'Máy chưa nghe thấy tiếng. Bạn nói to và gần micro hơn nhé.',
+  'network':'Nhận giọng nói cần có mạng. Kiểm tra kết nối rồi thử lại nhé.',
+  'audio-capture':'Micro đang bị app khác dùng hoặc chưa sẵn sàng, thử lại sau 1 giây.'
+};
+const micErr = (code,other)=>MIC_ERR[code]||other;
+// Báo lỗi micro, thêm mã lỗi bằng chữ nhỏ ở cuối (để biết máy báo lỗi gì); msg: câu báo riêng (nếu có)
+function micToast(code,other,msg){
+  toast(msg||micErr(code,other),4500);
+  const t=$('#toast .toast'); if(t){const s=document.createElement('small'); s.textContent=' (mã: '+code+')'; t.append(s)}
+}
+
+// Nhật ký micro (MIC_LOG). Không có ?mic=log thì không hiện khung, không ghi gì (mọi chỗ ghi đều viết dạng L&&L(...)).
+// Dòng đầu (MIC_HEAD): chế độ reuse và phiên bản iOS; luôn đứng đầu, không bị Xóa hay đẩy ra khỏi 40 dòng.
+let micLines = [], micBox = null, MIC_HEAD = '';
+function micHead(){
+  const ua=navigator.userAgent||'', m=ua.match(/(?:iPhone|iPad|iPod).*? OS (\d+(?:_\d+)*)/), v=ua.match(/Version\/([\d.]+)/);
+  const os=m?'iOS '+m[1].replace(/_/g,'.'):(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1?'iPad (trình duyệt báo là Mac)':'không phải iOS');
+  return 'reuse='+(MIC_REUSE?1:0)+(MIC_CONT?' · cont=1':'')+' · '+os+(v?' · Safari '+v[1]:'');
+}
+function mlog(T,s){
+  micLines.push('#'+T.n+' +'+Math.round(performance.now()-T.t0)+'ms  '+s);
+  if(micLines.length>40) micLines.shift();
+  if(micBox) micBox.querySelector('pre').textContent=micLines.join('\n');
+}
+function micCopy(){
+  const t=[MIC_HEAD].concat(micLines).join('\n'), done=()=>toast('Đã chép nhật ký micro');
+  const old=()=>{const a=document.createElement('textarea'); a.value=t; a.setAttribute('readonly',''); a.style.cssText='position:fixed;top:0;opacity:0';
+    document.body.append(a); a.select(); try{document.execCommand('copy'); done()}catch(e){} a.remove()};
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,old); else old();
+}
+if(MIC_LOG){
+  MIC_HEAD=micHead();
+  micBox=document.createElement('div');
+  micBox.style.cssText='position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:70;max-height:35vh;display:flex;flex-direction:column;background:rgba(20,14,16,.92);color:#fff;font:12px/1.4 ui-monospace,Menlo,monospace';
+  const bt='style="min-height:36px;padding:4px 14px;border:0;border-radius:8px;background:#fff;color:#222;font:inherit"';
+  micBox.innerHTML=`<div style="display:flex;gap:8px;align-items:center;padding:4px 8px"><b style="flex:1">Nhật ký micro</b><button type="button" data-mlog="xoa" ${bt}>Xóa</button><button type="button" data-mlog="chep" ${bt}>Chép</button></div><div style="padding:0 8px;opacity:.8">${esc(MIC_HEAD)}</div><pre style="margin:0;padding:0 8px 6px;overflow:auto;white-space:pre-wrap"></pre>`;
+  micBox.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.mlog;
+    if(k==='xoa'){micLines=[]; micBox.querySelector('pre').textContent=''} else if(k==='chep') micCopy()});
+  document.body.append(micBox);
+}
+
+// Một lượt nghe, dùng chung cho nút "Nói" (ACT.mic) và "Nói thử" (ACT.check).
+// onText(alts) được gọi đúng 1 lần mỗi lượt: alts[0] là câu nghe được, sau đó là các phương án khác (nếu có).
+// Không nghe được gì thì báo lỗi; other = câu báo khi mã lỗi lạ.
+// match(alts) (tùy chọn): câu tạm khớp thì dừng và xử lý ngay, không chờ im lặng (dùng cho "Nói thử").
+// iPhone/iPad: start() phải chạy đồng bộ trong lượt bấm (không setTimeout trước start()).
+// ms: im lặng sau câu nghe được thì dừng; tối đa một lượt; chờ onend thật sau stop(); micro đã mở mà chưa nghe thấy giọng thì dừng
+const MIC_IDLE = 800, MIC_MAX = 7000, MIC_WAIT = 3000, MIC_DEAF = 5000;
+let MIC = null;       // lượt đang nghe (phía app): {b, stop, cancel}
+let MIC_REC = null;   // đối tượng nhận giọng nói để dùng lại (khi MIC_REUSE)
+let MIC_OPEN = null;  // đối tượng đã start() mà Safari chưa gọi onend thật; null = lượt trước đã kết thúc thật
+let MIC_N = 0;        // số thứ tự lượt (chỉ dùng cho nhật ký)
+function listen(b,onText,other,match){
+  const T=MIC_LOG?{n:++MIC_N,t0:performance.now()}:null, L=T&&(s=>mlog(T,s));
+  L&&L('bấm');
+  // Bấm lại chính nút đang nghe: dừng sớm, dùng câu đã nghe. Bấm nút micro khác: hủy lượt cũ, không báo gì.
+  if(MIC){if(MIC.b===b){MIC.stop(); return} MIC.cancel()}
+  const old=b.innerHTML, prevOpen=!!MIC_OPEN;
+  let r=null, reused=false, heard=[], err='', done=false, ended=false, byApp=false, cancelled=false, uiDone=false, idle=0, max=0;
+  let stopping=false, heardAny=false, deaf=false, quiet=0;   // đã stop(); đã nghe thấy giọng; dừng vì 5 giây không nghe thấy; hẹn giờ 5 giây
+  const clear=()=>{clearTimeout(idle); clearTimeout(max); clearTimeout(quiet)};
+  // Trả nút về như cũ (chỉ 1 lần mỗi lượt, để không đè lên nút của lượt sau)
+  const resetUI=()=>{if(uiDone) return; uiDone=true; b.classList.remove('nghe'); b.innerHTML=old; if(MIC===me) MIC=null};
+  const abort=x=>{L&&L('abort()'); try{x.abort()}catch(e){}};
+  // Dừng do app (hết giờ, im lặng, bấm lại): mã 'aborted' sau đó không tính là lỗi.
+  // Không có onend thật sau MIC_WAIT thì tự kết thúc lượt (đối tượng vẫn được ghi là chưa onend).
+  // Mỗi lượt chỉ stop() một lần; gọi lại (hết giờ, im lặng, bấm lại) thì bỏ qua.
+  const stop=()=>{if(stopping) return; stopping=true; byApp=true; clearTimeout(idle); clearTimeout(quiet); L&&L('stop()'); try{r.stop()}catch(e){}
+    setTimeout(()=>{if(!ended){L&&L('không có onend thật sau 3 giây: tự kết thúc'); abort(r); end()}},MIC_WAIT)};
+  const deliver=()=>{if(done) return; done=true; clear(); resetUI(); onText(heard)};  // có kết quả: trả nút ngay
+  const me={b,stop,cancel:()=>{cancelled=true; byApp=true; clear(); resetUI(); abort(r)}};
+  const end=()=>{
+    if(ended) return; ended=true; clear();
+    if(cancelled) return;
+    resetUI();
+    if(done) return;
+    if(heard.length) return deliver();                       // chưa có kết quả cuối: dùng câu tạm
+    const code=err&&!(err==='aborted'&&byApp)?err:'no-speech';
+    if(prevOpen&&(code==='no-speech'||code==='audio-capture')){
+      L&&L('lượt trước chưa onend → báo micro chưa sẵn sàng');
+      return micToast(code,other,'Micro chưa sẵn sàng sau lượt trước, đợi 2 giây rồi bấm lại nhé.');
+    }
+    if(deaf&&code==='no-speech') return micToast(code,other,'Máy chưa nghe thấy giọng bạn. Bấm lại và nói rõ một lần nữa nhé.');
+    micToast(code,other);
+  };
+  // Gắn các hàm xử lý của lượt này vào đối tượng x (đối tượng dùng lại thì gắn lại mỗi lượt)
+  const wire=x=>{
+    // Kiểm tra máy có onaudiostart trước khi gắn hàm (đối tượng dùng lại đã có thuộc tính do lượt trước gắn)
+    if(x.__coAudio===undefined) x.__coAudio='onaudiostart' in x;
+    const hasAudio=x.__coAudio;
+    // Micro đã thu: đổi nút, và hẹn 5 giây nếu chưa nghe thấy giọng
+    const ready=()=>{if(ended||cancelled||done||stopping) return; b.innerHTML='🎙 Mời bạn nói'; b.classList.add('nghe');
+      if(!heardAny&&!quiet) quiet=setTimeout(()=>{L&&L('hết 5 giây không nghe thấy'); deaf=true; stop()},MIC_DEAF)};
+    const hearing=()=>{heardAny=true; clearTimeout(quiet)};   // có onspeechstart hoặc onresult: hủy hẹn 5 giây
+    x.lang=S.settings.accent; x.interimResults=true; x.maxAlternatives=5; x.continuous=MIC_CONT;
+    x.onstart=()=>{L&&L('onstart'); if(!hasAudio) ready()};
+    x.onaudiostart=()=>{L&&L('onaudiostart'); ready()};
+    x.onspeechstart=()=>{L&&L('onspeechstart'); hearing()};
+    if(L) ['soundstart','speechend','soundend','audioend'].forEach(k=>{x['on'+k]=()=>L('on'+k)});
+    x.onresult=e=>{
+      const R=Array.from(e.results), text=R.map(y=>y[0].transcript).join(' ').replace(/\s+/g,' ').trim(), fin=R.length>0&&R.every(y=>y.isFinal);
+      L&&L('onresult "'+text+'" isFinal='+fin);
+      hearing();
+      if(!text||ended||done) return;
+      const alts=R.length===1?Array.from(R[0]).map(a=>a.transcript.trim()).filter(Boolean):[text];
+      heard=alts.length?alts:[text];
+      if(fin){deliver(); stop(); return}
+      if(match&&match(heard)){L&&L('chấm sớm'); deliver(); stop(); return}
+      if(stopping) return;                                     // đang chờ onend: onend sẽ dùng câu tạm
+      clearTimeout(idle); idle=setTimeout(()=>{L&&L('im lặng 0,8 giây → stop'); stop()},MIC_IDLE);
+    };
+    x.onerror=e=>{L&&L('onerror '+e.error); err=e.error};
+    x.onend=()=>{if(MIC_OPEN===x) MIC_OPEN=null; L&&L('onend'); end()};  // onend thật của Safari
+  };
+  const begin=x=>{L&&L('start()'); MIC_OPEN=x; x.start()};
+  const fail=e=>{if(MIC_OPEN===r) MIC_OPEN=null; L&&L('start() lỗi: '+e.name); ended=true; resetUI(); micToast(e.name||'start',other)};
+  // Chọn đối tượng: chỉ dùng lại khi lượt trước đã có onend thật; chưa có thì abort() nó và dùng đối tượng mới.
+  if(MIC_REUSE&&MIC_REC&&!prevOpen){r=MIC_REC; reused=true; L&&L('dùng lại đối tượng cũ')}
+  else{
+    if(prevOpen){L&&L('lượt trước chưa onend'); abort(MIC_OPEN)}
+    r=new SR(); if(MIC_REUSE) MIC_REC=r; L&&L('đối tượng mới');
+  }
+  wire(r);
+  b.innerHTML='Đang mở micro…';
+  MIC=me;
+  // Chỉ tắt giọng đọc khi đang đọc / còn câu chờ đọc
+  if(TTS&&(speechSynthesis.speaking||speechSynthesis.pending)){L&&L('cancel TTS'); speechSynthesis.cancel()}
+  try{begin(r)}catch(e){
+    if(!reused) return fail(e);
+    // Đối tượng dùng lại không start() được: thử ngay một đối tượng mới (vẫn trong lượt bấm)
+    if(MIC_OPEN===r) MIC_OPEN=null; L&&L('start() lỗi: '+e.name+' → thử đối tượng mới');
+    r=new SR(); MIC_REC=r; wire(r);
+    try{begin(r)}catch(e2){return fail(e2)}
+  }
+  max=setTimeout(stop,MIC_MAX);
+}
 
 // ---------- gia sư AI ----------
 // AIST.student: trạng thái mã truy cập của máy này, do máy chủ báo (mã nằm trong cookie, không lưu vào giaSuIELTS.v1)
@@ -239,7 +386,7 @@ const EXTRA = [['start','Nhập môn'],['docs','Tài liệu'],['settings','Cài 
 const TITLES = {start:'Nhập môn',home:'Trang chủ',pron:'Phát âm',vocab:'Từ vựng',practice:'Luyện tập',progress:'Tiến độ',docs:'Tài liệu',settings:'Cài đặt'};
 function renderNav(){
   const link=([k,t])=>`<a href="#/${k}" data-nav="${k}">${ICON[k]}<span>${t}</span></a>`;
-  $('#side').innerHTML=`<div class="brand"><img src="icon.svg" alt=""><div><b>Gia sư IELTS</b><span>Từ con số 0 đến band mục tiêu</span></div></div>${NAV.map(link).join('')}<div class="grow"></div>${EXTRA.map(link).join('')}`;
+  $('#side').innerHTML=`<div class="brand"><img src="/icon.svg" alt=""><div><b>Gia sư IELTS</b><span>Từ con số 0 đến band mục tiêu</span></div></div>${NAV.map(link).join('')}<div class="grow"></div>${EXTRA.map(link).join('')}`;
   $('#bnav').innerHTML=NAV.map(link).join('');
 }
 function renderTools(){
@@ -267,6 +414,15 @@ function render(){
   const v=$('#view'); v.classList.remove('view'); void v.offsetWidth; v.classList.add('view');
   v.innerHTML=PAGES[p](route.a);
   mount.splice(0).forEach(f=>f());
+  centerTab();
+}
+// Thanh tab cuộn ngang: đưa tab đang chọn vào giữa bằng scrollLeft (không dùng scrollIntoView để trang không nhảy);
+// còn tab phía sau thì thêm lớp .more để mép phải mờ dần.
+function centerTab(){
+  const tb=$('#view .tabs'), on=tb&&tb.querySelector('.on'); if(!tb) return;
+  if(on) tb.scrollLeft+=on.getBoundingClientRect().left-tb.getBoundingClientRect().left-(tb.clientWidth-on.offsetWidth)/2;
+  const fade=()=>tb.classList.toggle('more',tb.scrollLeft+tb.clientWidth<tb.scrollWidth-2);
+  tb.onscroll=fade; fade();
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]'); if(el&&ACT[el.dataset.act]) ACT[el.dataset.act](el,e)});
 ACT.say = el=>speak(el.dataset.t,{rate:+el.dataset.rate||0});
@@ -286,29 +442,19 @@ ACT['ma-thoat-ok'] = async()=>{
   try{await fetch('/api/ma/thoat',{method:'POST',cache:'no-store'})}catch(e){return toast('Không kết nối được máy chủ — kiểm tra mạng nhé.')}
   closeModal(); toast('Đã bỏ mã trên máy này.'); checkAI();
 };
-ACT.mic = b=>{
-  const el=document.getElementById(b.dataset.target), r=new SR();
-  r.lang=S.settings.accent; r.interimResults=false;
-  b.disabled=true; b.textContent='… đang nghe';
-  r.onresult=e=>{el.value=(el.value.trim()?el.value.trim()+' ':'')+e.results[0][0].transcript; el.dispatchEvent(new Event('input'))};
-  r.onerror=e=>toast('Micro chưa nghe được ('+e.error+'). Bạn gõ câu trả lời nhé.');
-  r.onend=()=>{b.disabled=false; b.innerHTML=ICON.mic+' Nói'};
-  try{r.start()}catch(e){r.onend()}
-};
+ACT.mic = b=>listen(b,alts=>{
+  const el=document.getElementById(b.dataset.target);
+  el.value=(el.value.trim()?el.value.trim()+' ':'')+alts[0]; el.dispatchEvent(new Event('input'));
+},'Micro chưa nghe được. Bạn gõ câu trả lời nhé.');
 ACT.check = b=>{
-  const target=b.dataset.t, r=new SR(), old=b.innerHTML;
-  r.lang=S.settings.accent; r.interimResults=false; r.maxAlternatives=5;
-  b.disabled=true; b.textContent='… đang nghe';
-  r.onresult=e=>{
-    const alts=Array.from(e.results[0]).map(a=>a.transcript), want=normSay(target);
-    const ok=alts.some(a=>{const n=normSay(a); return n===want||(' '+n+' ').includes(' '+want+' ')});
+  const target=b.dataset.t, want=normSay(target);
+  const hit=alts=>alts.some(a=>{const n=normSay(a); return n===want||(' '+n+' ').includes(' '+want+' ')});
+  listen(b,alts=>{
+    const ok=hit(alts);
     stat('pron',ok);
     if(ok) toast('✓ Chuẩn rồi! Máy nghe đúng "'+target+'"',3500);
     else {toast('Máy nghe thành "'+alts[0]+'". Bấm loa nghe mẫu rồi thử lại nhé.',4500); addMistake('pron',alts[0],target,'Nói thử chưa chuẩn',target)}
-  };
-  r.onerror=e=>toast(e.error==='not-allowed'?'Bạn cần cho phép app dùng micro.':'Chưa nghe rõ, thử nói to và gần micro hơn nhé.',3500);
-  r.onend=()=>{b.disabled=false; b.innerHTML=old};
-  try{r.start()}catch(e){r.onend()}
+  },'Chưa nghe rõ, thử nói to và gần micro hơn nhé.',hit);   // hit: câu tạm khớp thì chấm sớm
 };
 
 // ---------- bộ máy câu hỏi dùng chung ----------
