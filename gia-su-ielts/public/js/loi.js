@@ -130,9 +130,59 @@ const MIC_ERR = {
   'not-allowed':'Bạn cần cho phép app dùng micro (trong cài đặt của trình duyệt).',
   'service-not-allowed':'Máy chưa cho nhận giọng nói. Trên iPhone/iPad, bật Siri và Đọc chính tả trong Cài đặt rồi thử lại.',
   'no-speech':'Máy chưa nghe thấy tiếng. Bạn nói to và gần micro hơn nhé.',
-  'network':'Nhận giọng nói cần có mạng. Kiểm tra kết nối rồi thử lại nhé.'
+  'network':'Nhận giọng nói cần có mạng. Kiểm tra kết nối rồi thử lại nhé.',
+  'audio-capture':'Micro đang bị app khác dùng hoặc chưa sẵn sàng, thử lại sau 1 giây.'
 };
 const micErr = (code,other)=>MIC_ERR[code]||other;
+// Báo lỗi micro, thêm mã lỗi bằng chữ nhỏ ở cuối (để biết máy báo lỗi gì)
+function micToast(code,other){
+  toast(micErr(code,other),4500);
+  const t=$('#toast .toast'); if(t){const s=document.createElement('small'); s.textContent=' (mã: '+code+')'; t.append(s)}
+}
+// Một lượt nghe, dùng chung cho nút "Nói" (ACT.mic) và "Nói thử" (ACT.check).
+// onText(alts) được gọi đúng 1 lần mỗi lượt: alts[0] là câu nghe được, sau đó là các phương án khác (nếu có).
+// Không nghe được gì thì báo lỗi; other = câu báo khi mã lỗi lạ.
+// iPhone/iPad: phải chạy trong lượt bấm; tắt giọng đọc ngay trước start(); không setTimeout trước start().
+const MIC_IDLE = 1200, MIC_MAX = 7000;   // ms: im lặng sau câu nghe được thì dừng; thời gian tối đa một lượt
+let MIC = null;                          // lượt đang nghe: {b, stop, cancel}
+function listen(b,onText,other){
+  // Bấm lại chính nút đang nghe: dừng sớm, dùng câu đã nghe. Bấm nút micro khác: hủy lượt cũ, không báo gì.
+  if(MIC){if(MIC.b===b){MIC.stop(); return} MIC.cancel()}
+  const r=new SR(), old=b.innerHTML;
+  let heard=[], err='', done=false, ended=false, byApp=false, cancelled=false, idle=0, max=0;
+  r.lang=S.settings.accent; r.interimResults=true; r.maxAlternatives=5;
+  const reset=()=>{clearTimeout(idle); clearTimeout(max); b.classList.remove('nghe'); b.innerHTML=old; if(MIC===me) MIC=null};
+  // Dừng do app (hết giờ, im lặng, bấm lại): mã 'aborted' sau đó không tính là lỗi.
+  // Phòng khi máy không gọi onend sau stop(): 1,5 giây sau tự kết thúc.
+  const stop=()=>{byApp=true; try{r.stop()}catch(e){} setTimeout(()=>{if(!ended){try{r.abort()}catch(e){} end()}},1500)};
+  const deliver=()=>{if(done) return; done=true; clearTimeout(idle); onText(heard)};
+  const me={b,stop,cancel:()=>{cancelled=true; byApp=true; reset(); try{r.abort()}catch(e){}}};
+  const ready=()=>{if(!ended&&!cancelled){b.innerHTML='🎙 Mời bạn nói'; b.classList.add('nghe')}};
+  if('onaudiostart' in r) r.onaudiostart=ready; else r.onstart=ready;
+  r.onresult=e=>{
+    const R=Array.from(e.results), text=R.map(x=>x[0].transcript).join(' ').replace(/\s+/g,' ').trim();
+    if(!text) return;
+    const alts=R.length===1?Array.from(R[0]).map(a=>a.transcript.trim()).filter(Boolean):[text];
+    heard=alts.length?alts:[text];
+    if(R.every(x=>x.isFinal)){deliver(); stop(); return}
+    clearTimeout(idle); idle=setTimeout(stop,MIC_IDLE);
+  };
+  r.onerror=e=>{err=e.error};
+  const end=()=>{
+    if(ended) return; ended=true;
+    if(cancelled) return;
+    reset();
+    if(done) return;
+    if(heard.length) return deliver();                       // chưa có kết quả cuối: dùng câu tạm
+    micToast(err&&!(err==='aborted'&&byApp)?err:'no-speech',other);
+  };
+  r.onend=end;
+  b.innerHTML='Đang mở micro…';
+  MIC=me;
+  if(TTS) speechSynthesis.cancel();                          // loa đang đọc mẫu thì tắt để iOS chuyển sang thu
+  try{r.start()}catch(e){ended=true; reset(); micToast(e.name||'start',other); return}
+  max=setTimeout(stop,MIC_MAX);
+}
 
 // ---------- gia sư AI ----------
 // AIST.student: trạng thái mã truy cập của máy này, do máy chủ báo (mã nằm trong cookie, không lưu vào giaSuIELTS.v1)
@@ -303,29 +353,18 @@ ACT['ma-thoat-ok'] = async()=>{
   try{await fetch('/api/ma/thoat',{method:'POST',cache:'no-store'})}catch(e){return toast('Không kết nối được máy chủ — kiểm tra mạng nhé.')}
   closeModal(); toast('Đã bỏ mã trên máy này.'); checkAI();
 };
-ACT.mic = b=>{
-  const el=document.getElementById(b.dataset.target), r=new SR();
-  r.lang=S.settings.accent; r.interimResults=false;
-  b.disabled=true; b.textContent='… đang nghe';
-  r.onresult=e=>{el.value=(el.value.trim()?el.value.trim()+' ':'')+e.results[0][0].transcript; el.dispatchEvent(new Event('input'))};
-  r.onerror=e=>toast(micErr(e.error,'Micro chưa nghe được. Bạn gõ câu trả lời nhé.'),4500);
-  r.onend=()=>{b.disabled=false; b.innerHTML=ICON.mic+' Nói'};
-  try{r.start()}catch(e){r.onend()}
-};
+ACT.mic = b=>listen(b,alts=>{
+  const el=document.getElementById(b.dataset.target);
+  el.value=(el.value.trim()?el.value.trim()+' ':'')+alts[0]; el.dispatchEvent(new Event('input'));
+},'Micro chưa nghe được. Bạn gõ câu trả lời nhé.');
 ACT.check = b=>{
-  const target=b.dataset.t, r=new SR(), old=b.innerHTML;
-  r.lang=S.settings.accent; r.interimResults=false; r.maxAlternatives=5;
-  b.disabled=true; b.textContent='… đang nghe';
-  r.onresult=e=>{
-    const alts=Array.from(e.results[0]).map(a=>a.transcript), want=normSay(target);
+  const target=b.dataset.t, want=normSay(target);
+  listen(b,alts=>{
     const ok=alts.some(a=>{const n=normSay(a); return n===want||(' '+n+' ').includes(' '+want+' ')});
     stat('pron',ok);
     if(ok) toast('✓ Chuẩn rồi! Máy nghe đúng "'+target+'"',3500);
     else {toast('Máy nghe thành "'+alts[0]+'". Bấm loa nghe mẫu rồi thử lại nhé.',4500); addMistake('pron',alts[0],target,'Nói thử chưa chuẩn',target)}
-  };
-  r.onerror=e=>toast(micErr(e.error,'Chưa nghe rõ, thử nói to và gần micro hơn nhé.'),4500);
-  r.onend=()=>{b.disabled=false; b.innerHTML=old};
-  try{r.start()}catch(e){r.onend()}
+  },'Chưa nghe rõ, thử nói to và gần micro hơn nhé.');
 };
 
 // ---------- bộ máy câu hỏi dùng chung ----------
