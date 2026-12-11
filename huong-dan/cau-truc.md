@@ -117,10 +117,11 @@ Vì sao chạy được khi tách thành nhiều file:
 
 ## Service worker (`public/sw.js`)
 
-- `CACHE` (hiện là `gia-su-ielts-v5`): khi activate, xóa mọi cache có tên khác.
+- `CACHE` (hiện là `gia-su-ielts-v6`): khi activate, xóa mọi cache có tên khác.
 - `SHELL`: các file lưu sẵn lúc cài, đường dẫn tuyệt đối. Phải khớp các `<link>`/`<script src>` trong `index.html` cộng `/`, `/index.html`.
-- Trang chính (navigate): lấy từ mạng trước. **Chỉ lưu vào `/index.html` khi đường dẫn là `/` hoặc `/index.html`** và tải thành công. Mất mạng thì dùng bản đã lưu.
-- File khác cùng nguồn (css, js, icon…): lấy từ mạng trước, chỉ lưu khi `res.ok`. Mất mạng thì dùng bản đã lưu. Nhờ vậy sửa dữ liệu xong người dùng nhận bản mới ngay.
+- Trang chính (navigate): ưu tiên mạng nhưng **chờ tối đa 3 giây**. Quá 3 giây hoặc mất mạng thì trả `/index.html` đã lưu; fetch vẫn chạy tiếp ở nền (`e.waitUntil`) để cập nhật bản lưu. Chưa có bản lưu (lần đầu mở) thì tiếp tục chờ mạng. **Chỉ lưu vào `/index.html` khi đường dẫn là `/` hoặc `/index.html`** và tải thành công.
+- File khác cùng nguồn (css, js, icon, data…): **có bản lưu thì trả ngay**, đồng thời tải bản mới ở nền và cập nhật bản lưu khi `res.ok` (`e.waitUntil`). Chưa có bản lưu thì lấy từ mạng. Nhờ vậy mạng yếu app vẫn mở nhanh.
+- **Đánh đổi**: sau khi deploy, người dùng thấy css/js/dữ liệu mới **từ lần mở thứ hai** (lần đầu dùng bản đã lưu, đồng thời tải bản mới về). Muốn mọi người nhận bản mới ngay thì **tăng `CACHE`**: service worker mới cài lại toàn bộ `SHELL` từ mạng cùng lúc và xóa cache cũ, nên mọi file đổi đồng bộ, không bị nửa cũ nửa mới. (Trang đang mở lúc service worker mới cài vẫn chạy code đã nạp; bản mới có hiệu lực từ lần mở hoặc tải lại kế tiếp.)
 - `/api/`, `/quan-tri/` và mọi request không phải GET: không đi qua service worker, không lưu cache.
 - **Thêm, đổi, xóa file** hoặc **sửa logic sw.js** thì cập nhật `SHELL` và tăng `CACHE`.
 

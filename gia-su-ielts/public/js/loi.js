@@ -59,6 +59,12 @@ function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){re
 const saved = load();
 const S = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), saved, {settings:{...DEFAULTS.settings,...(saved.settings||{})}});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Không lưu được tiến độ (bộ nhớ trình duyệt đầy hoặc bị chặn).')}}
+// Lưu gộp: nhiều lần gọi gần nhau chỉ ghi localStorage một lần, sau 500ms (dùng cho chỗ gọi dày: gõ phím, đếm phút).
+// Khi ẩn trang hoặc rời trang thì hủy hẹn giờ và lưu ngay để không mất dữ liệu.
+let saveTimer=null;
+function saveSoon(){clearTimeout(saveTimer); saveTimer=setTimeout(()=>{saveTimer=null; save()},500)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(saveTimer); saveTimer=null; save()}});
+addEventListener('pagehide',()=>{clearTimeout(saveTimer); saveTimer=null; save()});
 
 const card = w=>Object.assign({}, WMAP[String(w).toLowerCase()], DMAP[w], S.aiCards[w]);
 const learnedCount = lv=>WORDS.filter(w=>(!lv||w.lv===lv) && (S.words[w.w]?.s>=LEARNED_AT)).length;
@@ -93,7 +99,7 @@ function grade(w,ok){
 // Đếm phút học: cộng 15 giây mỗi lần nếu đang mở app và có thao tác trong 2 phút gần nhất
 let lastAct=Date.now();
 ['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>lastAct=Date.now(),{passive:true}));
-setInterval(()=>{if(document.visibilityState==='visible' && Date.now()-lastAct<12e4){const k=dayKey(dayNum()); S.minutes[k]=Math.round(((S.minutes[k]||0)+0.25)*100)/100; save()}},15000);
+setInterval(()=>{if(document.visibilityState==='visible' && Date.now()-lastAct<12e4){const k=dayKey(dayNum()); S.minutes[k]=Math.round(((S.minutes[k]||0)+0.25)*100)/100; saveSoon()}},15000);
 
 // ---------- giọng đọc ----------
 const TTS = 'speechSynthesis' in window;
