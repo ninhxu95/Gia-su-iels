@@ -31,7 +31,8 @@ function drawList(){
   }).join('')||'<p class="muted">Không tìm thấy từ nào.</p>';
   $('#vmore').classList.toggle('hide',list.length<=VL.n);
   const reset=()=>{VL.n=60; drawList()};
-  $('#vq').oninput=e=>{VL.q=e.target.value; reset()};
+  // Chờ 150ms sau lần gõ cuối mới lọc lại danh sách; hẹn giờ để trong VL.t. Rời trang Danh sách thì bỏ qua.
+  $('#vq').oninput=e=>{VL.q=e.target.value; clearTimeout(VL.t); VL.t=setTimeout(()=>{if($('#vlist')) reset()},150)};
   $('#vlv').onchange=e=>{VL.lv=e.target.value; reset()};
   $('#vtp').onchange=e=>{VL.tp=e.target.value; reset()};
 }
@@ -129,7 +130,7 @@ ACT['new-quiz'] = ()=>{const list=NW.list.slice(); launch(()=>({title:'Kiểm tr
 const SF = {mode:'',i:null};
 VOCAB.sentence = a=>{
   const w=a[0]?decodeURIComponent(a[0]):'', c=w?card(w):{}, mode=SF.mode||(isBeginner()?'frame':'free'), F=SF.i!=null?SENTENCE_FRAMES[SF.i]:null;
-  later(()=>{$('#ss').oninput=e=>{S.drafts.sentence=e.target.value; save()}});
+  later(()=>{$('#ss').oninput=e=>{S.drafts.sentence=e.target.value; saveSoon()}});
   return `<div class="card stack">
     <div><h3>Đặt câu cho gia sư sửa</h3><p class="muted small" style="margin:4px 0 0">Gia sư sửa lỗi, giải thích bằng tiếng Việt và chỉ ra từ dễ đọc sai. Hôm nay: <b>${today().sent||0}/2</b> câu.</p></div>
     <nav class="tabs" style="margin:0"><button class="${mode==='frame'?'on':''}" data-act="sf-mode" data-m="frame">Theo khung câu (dễ)</button><button class="${mode==='free'?'on':''}" data-act="sf-mode" data-m="free">Tự viết</button></nav>
