@@ -8,6 +8,7 @@ huong-dan/
   cau-truc.md               file này
   du-lieu.md                định dạng dữ liệu, cách thêm từ / bài mới
   ma-truy-cap.md            mã truy cập gia sư AI, trang /quan-tri/, KV, hạn mức
+  deploy.md                 deploy Cloudflare, kiểm tra sau deploy, binding/secret
 tools/
   kiem-tra-tach.mjs         script kiểm tra (xem mục Kiểm tra)
   thu-ma-truy-cap.mjs       chạy thử mã truy cập: _worker.js thật với KV giả
@@ -42,37 +43,9 @@ gia-su-ielts/
     icon.svg                biểu tượng
 ```
 
-## Deploy (Cloudflare Pages kết nối GitHub)
+## Deploy
 
-- Project Cloudflare `gia-su-iels` kết nối repo này. **Gộp vào `main` là tự deploy production.**
-- Mỗi nhánh hoặc PR có bản xem trước tại `https://<tên-nhánh>.gia-su-iels.pages.dev` (bot Cloudflare ghi link trong PR).
-- Cài đặt build trên Cloudflare: Build command **để trống**, Build output directory = **`gia-su-ielts/public`**, Root directory **để trống**. Không có bước build: Cloudflare đưa nguyên thư mục này lên.
-- **Đổi tên hoặc chuyển thư mục `gia-su-ielts/public/`** thì phải sửa Build output directory trên Cloudflare **ngay lúc gộp**, nếu không trang sẽ 404.
-- Chỉ `gia-su-ielts/public/` được deploy. `huong-dan/`, `tools/`, `CLAUDE.md` nằm ngoài nên không lên web.
-- **Không tạo project Cloudflare mới**: tên miền đổi thì người dùng mất tiến độ, vì localStorage gắn với tên miền.
-- **Trước khi gộp PR**: mở link xem trước, thử trên trình duyệt thật.
-- **Sau mỗi lần deploy** (xem trước hoặc production), kiểm tra:
-  - `/` mở được app;
-  - `/api/ai` trả `ready: true` (và `student`);
-  - `/quan-tri/` hiện ô mật khẩu quản trị;
-  - `/CLAUDE.md` **không** hiện nội dung file (trả về trang app là đúng);
-  - `/gia_su_ielts/` chuyển về `/`.
-
-### Binding và secret trên Cloudflare
-
-Chỉ ghi **tên**, không bao giờ ghi giá trị.
-
-| Tên | Loại | Dùng cho |
-|---|---|---|
-| `AI` | Workers AI | Gia sư AI (`/api/ai`) |
-| `GROQ_API_KEY` | Secret | Gia sư AI, nguồn dự phòng Groq |
-| `DEVICES` | KV (namespace `gia-su-ielts-devices`) | Mã truy cập gia sư AI: mã, thiết bị, đếm lần sai |
-| `ADMIN_PASSWORD` | Secret | Mật khẩu trang quản trị `/quan-tri/` |
-| `SECRET` | Secret | Ký cookie mã truy cập (`gs_auth`, `gs_admin`) |
-
-- `_worker.js` dùng `env.AI`, `env.GROQ_API_KEY`, `env.DEVICES`, `env.SECRET`, `env.ADMIN_PASSWORD` và `env.ASSETS` (Pages tự có). Chi tiết mã truy cập: `huong-dan/ma-truy-cap.md`.
-- Thêm binding hoặc secret mới thì thêm cho **cả Production và Preview**, rồi cập nhật bảng này và `CLAUDE.md`.
-- Tên binding không được trùng tên biến.
+Deploy, cài đặt Cloudflare, binding/secret, kiểm tra sau deploy: xem `huong-dan/deploy.md`.
 
 ## Thứ tự nạp script (bắt buộc)
 
