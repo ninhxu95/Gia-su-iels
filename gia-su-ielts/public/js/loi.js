@@ -476,38 +476,50 @@ ACT.mic = b=>listen(b,alts=>{
   const el=document.getElementById(b.dataset.target);
   el.value=(el.value.trim()?el.value.trim()+' ':'')+alts[0]; el.dispatchEvent(new Event('input'));
 },'Micro chưa nghe được. Bạn gõ câu trả lời nhé.');
-// Cặp âm tối thiểu chứa từ mẫu t và từ nghe được h (đã normSay), lấy từ MINIMAL_PAIRS; không có thì null.
-// Nhóm '/ɪ/ – /iː/': âm thứ nhất thuộc từ 1, âm thứ hai thuộc từ 2 → ts/hs = âm của t/h. Nhóm không có ký hiệu (vd 'Âm cuối') → ts=hs=''.
-function pronPair(t,h){
+// Cặp âm tối thiểu (MINIMAL_PAIRS) chứa từ mẫu t mà từ còn lại có trong ws (các từ máy nghe được, đã normSay và tách từ).
+// Nhiều cặp khớp (vd ship: sheep, sip) thì lấy cặp có từ còn lại đứng sớm nhất trong ws; không có thì null.
+// Nhóm '/ɪ/ – /iː/': âm thứ nhất thuộc từ 1, âm thứ hai thuộc từ 2 → ts = âm của t. Nhóm không có ký hiệu (vd 'Âm cuối') → ts=''.
+function pronPair(t,ws){
+  let best=null, at=Infinity;
   for(const p of MINIMAL_PAIRS){
-    const i=p[0]===t&&p[2]===h?0:p[2]===t&&p[0]===h?2:-1; if(i<0) continue;
-    const s=(p[4].match(/\/[^/]+\//g)||[]).map(x=>x.slice(1,-1)), j=2-i, two=s.length===2;
-    return {t:p[i],ti:p[i+1],h:p[j],hi:p[j+1],g:p[4],ts:two?s[i/2]:'',hs:two?s[j/2]:''};
+    const i=p[0]===t?0:p[2]===t?2:-1; if(i<0) continue;
+    const j=2-i, k=ws.indexOf(p[j]); if(k<0||k>=at) continue;
+    const s=(p[4].match(/\/[^/]+\//g)||[]).map(x=>x.slice(1,-1)), two=s.length===2;
+    at=k; best={t:p[i],ti:p[i+1],h:p[j],hi:p[j+1],g:p[4],ts:two?s[i/2]:''};
   }
-  return null;
+  return best;
 }
-// Mẹo đọc một âm trong IPA_CHART (cột 3); không có thì ''
-const pronTip = s=>{const x=s&&Object.values(IPA_CHART).flat().find(y=>y[0]===s); return x?x[2]:''};
+// Mẹo đọc một âm trong IPA_CHART (cột 3): chỉ lấy câu đầu, chữ cái đầu viết thường; không có thì ''
+const pronTip = s=>{const x=s&&Object.values(IPA_CHART).flat().find(y=>y[0]===s); if(!x) return '';
+  const c=(x[2].match(/^.*?[.!?](?=\s|$)/)||[x[2]])[0]; return c.charAt(0).toLowerCase()+c.slice(1)};
 // "Nói thử": máy chỉ kiểm tra có nhận ra đúng từ không, chưa chấm từng âm. 3 mức:
 // Chuẩn: phương án đầu khớp từ mẫu. Gần đúng: từ mẫu chỉ có ở phương án 2 trở đi. Chưa đúng: không phương án nào khớp.
+// Khớp = có từ mẫu (đúng ranh giới từ, "a sheep" vẫn khớp sheep) và không có từ còn lại của cặp âm ("ship sheep" không khớp ship).
 // Chỉ "Chuẩn" tính stat('pron',true); hai mức kia stat false và addMistake đúng 1 lần (listen gọi onText 1 lần mỗi lượt).
+// Câu báo ngắn (tối đa 120 ký tự, hiện 5 giây): từ mẫu dài quá 30 ký tự thì cắt; câu nghe được cắt theo chỗ còn lại (8–30 ký tự),
+// cắt thì giữ từ còn lại của cặp âm ("…sheep") để học viên thấy máy nghe nhầm thành gì.
 ACT.check = b=>{
-  const target=b.dataset.t, want=normSay(target);
-  const hitOne=a=>{const n=normSay(a); return n===want||(' '+n+' ').includes(' '+want+' ')};
+  const target=b.dataset.t, want=normSay(target), ws=a=>normSay(a).split(' ').filter(Boolean);
+  const others=MINIMAL_PAIRS.flatMap(p=>p[0]===want?[p[2]]:p[2]===want?[p[0]]:[]);   // từ còn lại của mọi cặp chứa từ mẫu
+  const hitOne=a=>{const w=ws(a); return (' '+w.join(' ')+' ').includes(' '+want+' ')&&!others.some(o=>w.includes(o))};
+  // Bỏ vào ngoặc kép, dài quá n thì cắt; w: từ cần giữ (bắt đầu từ chỗ có w nếu w không ở đầu câu)
+  const q=(s,n=30,w)=>{if(s.length>n&&w){const i=s.search(new RegExp('\\b'+w+'\\b','i')); if(i>0) s='…'+s.slice(i)}
+    return '"'+(s.length>n?s.slice(0,n-1)+'…':s)+'"'};
+  const fit=used=>Math.max(8,Math.min(30,120-used-2));   // số ký tự còn cho câu nghe được (2 = hai dấu ngoặc kép)
   listen(b,alts=>{
-    const h0=alts[0], P=pronPair(want,normSay(h0));
-    if(hitOne(h0)){stat('pron',true); return toast('✓ Chuẩn rồi! Máy nghe đúng "'+target+'"',3500)}
+    const h0=alts[0], P=pronPair(want,ws(h0)), T=q(target);
+    if(hitOne(h0)){stat('pron',true); return toast('✓ Chuẩn rồi! Máy nghe đúng '+T,5000)}
     stat('pron',false);
     if(alts.slice(1).some(hitOne)){
-      toast('Gần đúng: máy phân vân giữa "'+h0+'" và "'+target+'". '+(P&&P.ts?'Nói rõ âm /'+P.ts+'/ hơn nhé.':'Nói rõ từng âm của "'+target+'" hơn nhé.'),5000);
+      const head='Gần đúng: máy phân vân giữa ', rest=' và '+T+'. '+(P&&P.ts?'Nói rõ âm /'+P.ts+'/ hơn nhé.':'Nói rõ từng âm hơn nhé.');
+      toast(head+q(h0,fit(head.length+rest.length),P&&P.h)+rest,5000);
       return addMistake('pron',h0,target,'Nói thử – gần đúng: máy phân vân giữa "'+h0+'" và "'+target+'"',target);
     }
-    let msg='Chưa đúng: máy nghe thành "'+h0+'". ', ms=4500;
-    const tt=P&&pronTip(P.ts), th=P&&pronTip(P.hs);
-    if(tt&&th){msg+='Âm /'+P.ts+'/ ('+P.t+'): '+tt+' Âm /'+P.hs+'/ ('+P.h+'): '+th; ms=8000}
-    else if(P){msg+=P.t+' '+P.ti+' và '+P.h+' '+P.hi+' khác nhau ở '+P.g.toLowerCase()+': bấm loa nghe mẫu cả hai từ rồi so nhé.'; ms=6000}
-    else msg+='Bấm loa nghe mẫu rồi thử lại nhé.';
-    toast(msg,ms);
+    const tip=P&&pronTip(P.ts), head='Chưa đúng: máy nghe thành ';
+    const tail=tip?'Âm /'+P.ts+'/: '+tip
+      :P?P.t+' '+P.ti+' và '+P.h+' '+P.hi+' khác ở '+P.g.toLowerCase()+'. Bấm loa nghe mẫu rồi so nhé.'
+      :'Bấm loa nghe mẫu rồi thử lại nhé.';
+    toast(head+q(h0,fit(head.length+2+tail.length),P&&P.h)+'. '+tail,5000);
     addMistake('pron',h0,target,'Nói thử – chưa đúng: máy nghe thành "'+h0+'"'+(P?' (cặp '+P.g+': '+P.t+'/'+P.h+')':''),target);
   },'Chưa nghe rõ, thử nói to và gần micro hơn nhé.',alts=>hitOne(alts[0]));   // chấm sớm chỉ khi phương án đầu của câu tạm khớp
 };
