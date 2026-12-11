@@ -125,6 +125,14 @@ const micBtn = target=>SR?`<button class="btn ghost" data-act="mic" data-target=
 // Nút "Nói thử": nói một từ/câu, máy nghe và so với mẫu
 const checkBtn = t=>SR?`<button class="btn sm ghost" data-act="check" data-t="${esc(t)}">${ICON.mic} Nói thử</button>`:'';
 const normSay = s=>String(s).toLowerCase().replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
+// Mã lỗi của SpeechRecognition → câu dễ hiểu; mã khác dùng câu chung (other)
+const MIC_ERR = {
+  'not-allowed':'Bạn cần cho phép app dùng micro (trong cài đặt của trình duyệt).',
+  'service-not-allowed':'Máy chưa cho nhận giọng nói. Trên iPhone/iPad, bật Siri và Đọc chính tả trong Cài đặt rồi thử lại.',
+  'no-speech':'Máy chưa nghe thấy tiếng. Bạn nói to và gần micro hơn nhé.',
+  'network':'Nhận giọng nói cần có mạng. Kiểm tra kết nối rồi thử lại nhé.'
+};
+const micErr = (code,other)=>MIC_ERR[code]||other;
 
 // ---------- gia sư AI ----------
 // AIST.student: trạng thái mã truy cập của máy này, do máy chủ báo (mã nằm trong cookie, không lưu vào giaSuIELTS.v1)
@@ -239,7 +247,7 @@ const EXTRA = [['start','Nhập môn'],['docs','Tài liệu'],['settings','Cài 
 const TITLES = {start:'Nhập môn',home:'Trang chủ',pron:'Phát âm',vocab:'Từ vựng',practice:'Luyện tập',progress:'Tiến độ',docs:'Tài liệu',settings:'Cài đặt'};
 function renderNav(){
   const link=([k,t])=>`<a href="#/${k}" data-nav="${k}">${ICON[k]}<span>${t}</span></a>`;
-  $('#side').innerHTML=`<div class="brand"><img src="icon.svg" alt=""><div><b>Gia sư IELTS</b><span>Từ con số 0 đến band mục tiêu</span></div></div>${NAV.map(link).join('')}<div class="grow"></div>${EXTRA.map(link).join('')}`;
+  $('#side').innerHTML=`<div class="brand"><img src="/icon.svg" alt=""><div><b>Gia sư IELTS</b><span>Từ con số 0 đến band mục tiêu</span></div></div>${NAV.map(link).join('')}<div class="grow"></div>${EXTRA.map(link).join('')}`;
   $('#bnav').innerHTML=NAV.map(link).join('');
 }
 function renderTools(){
@@ -267,6 +275,15 @@ function render(){
   const v=$('#view'); v.classList.remove('view'); void v.offsetWidth; v.classList.add('view');
   v.innerHTML=PAGES[p](route.a);
   mount.splice(0).forEach(f=>f());
+  centerTab();
+}
+// Thanh tab cuộn ngang: đưa tab đang chọn vào giữa bằng scrollLeft (không dùng scrollIntoView để trang không nhảy);
+// còn tab phía sau thì thêm lớp .more để mép phải mờ dần.
+function centerTab(){
+  const tb=$('#view .tabs'), on=tb&&tb.querySelector('.on'); if(!tb) return;
+  if(on) tb.scrollLeft+=on.getBoundingClientRect().left-tb.getBoundingClientRect().left-(tb.clientWidth-on.offsetWidth)/2;
+  const fade=()=>tb.classList.toggle('more',tb.scrollLeft+tb.clientWidth<tb.scrollWidth-2);
+  tb.onscroll=fade; fade();
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]'); if(el&&ACT[el.dataset.act]) ACT[el.dataset.act](el,e)});
 ACT.say = el=>speak(el.dataset.t,{rate:+el.dataset.rate||0});
@@ -291,7 +308,7 @@ ACT.mic = b=>{
   r.lang=S.settings.accent; r.interimResults=false;
   b.disabled=true; b.textContent='… đang nghe';
   r.onresult=e=>{el.value=(el.value.trim()?el.value.trim()+' ':'')+e.results[0][0].transcript; el.dispatchEvent(new Event('input'))};
-  r.onerror=e=>toast('Micro chưa nghe được ('+e.error+'). Bạn gõ câu trả lời nhé.');
+  r.onerror=e=>toast(micErr(e.error,'Micro chưa nghe được. Bạn gõ câu trả lời nhé.'),4500);
   r.onend=()=>{b.disabled=false; b.innerHTML=ICON.mic+' Nói'};
   try{r.start()}catch(e){r.onend()}
 };
@@ -306,7 +323,7 @@ ACT.check = b=>{
     if(ok) toast('✓ Chuẩn rồi! Máy nghe đúng "'+target+'"',3500);
     else {toast('Máy nghe thành "'+alts[0]+'". Bấm loa nghe mẫu rồi thử lại nhé.',4500); addMistake('pron',alts[0],target,'Nói thử chưa chuẩn',target)}
   };
-  r.onerror=e=>toast(e.error==='not-allowed'?'Bạn cần cho phép app dùng micro.':'Chưa nghe rõ, thử nói to và gần micro hơn nhé.',3500);
+  r.onerror=e=>toast(micErr(e.error,'Chưa nghe rõ, thử nói to và gần micro hơn nhé.'),4500);
   r.onend=()=>{b.disabled=false; b.innerHTML=old};
   try{r.start()}catch(e){r.onend()}
 };

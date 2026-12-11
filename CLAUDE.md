@@ -12,7 +12,7 @@
 3. **Giữ thứ tự nạp script** trong `index.html`: `data/` → `js/loi.js` → file trang → `js/khoi-dong.js`; script thường (không `type="module"`), `const` toàn cục dùng chung, mỗi tên khai báo ở **một** file (xem `huong-dan/cau-truc.md`).
 4. **Đường dẫn tuyệt đối**: `/app.css`, `/js/loi.js`, `/data/tu-vung.js`, `/manifest.webmanifest`, `/icon.svg`, `register('/sw.js')`.
 5. **Không đổi** khóa `giaSuIELTS.v1`, cấu trúc `DEFAULTS` (`js/loi.js`), tên từ đã có trong `WORD_LISTS`, thứ tự `PRON_LESSONS`: tiến độ lưu theo tên từ và số thứ tự bài, đổi là người dùng mất tiến độ.
-6. **Thêm/đổi tên/xóa file trong `public/`** thì cập nhật `SHELL` trong `public/sw.js`; việc đó hoặc sửa logic `sw.js` đều phải **tăng số phiên bản `CACHE`** (đang là v6), rồi chạy `node tools/kiem-tra-tach.mjs --cau-truc` (bắt `SHELL` thiếu/thừa file).
+6. **Thêm/đổi tên/xóa file trong `public/`** thì cập nhật `SHELL` trong `public/sw.js`; việc đó hoặc sửa logic `sw.js` đều phải **tăng số phiên bản `CACHE` trong `sw.js`** (số hiện tại xem `huong-dan/cau-truc.md`), rồi chạy `node tools/kiem-tra-tach.mjs --cau-truc` (bắt `SHELL` thiếu/thừa file).
 7. **Không đặt file `.md` hay khóa bí mật trong `public/`** (mọi thứ trong đó deploy công khai); khóa chạy thử `.dev.vars` để ở `gia-su-ielts/` (đã gitignore); không bao giờ commit khóa, không bao giờ hỏi xin khóa.
 8. **Mỗi việc một nhánh**, gộp qua PR; không push/tạo PR khi chưa được đồng ý; trước khi gộp chạy `node tools/kiem-tra-tach.mjs --cau-truc` (phải **ĐẠT**) và thử link xem trước `https://<tên-nhánh>.gia-su-iels.pages.dev` trên trình duyệt thật; gộp `main` là lên production ngay.
 9. **Đổi cấu trúc** (thêm/bớt file, đổi thứ tự nạp, đổi định dạng dữ liệu) thì cập nhật `huong-dan/`.
