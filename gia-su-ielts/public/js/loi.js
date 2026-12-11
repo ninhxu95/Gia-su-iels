@@ -261,6 +261,8 @@ function listen(b,onText,other,match){
       if(stale('onresult')) return;
       const R=Array.from(e.results), text=R.map(y=>y[0].transcript).join(' ').replace(/\s+/g,' ').trim(), fin=R.length>0&&R.every(y=>y.isFinal);
       L&&L('onresult "'+text+'" isFinal='+fin);
+      // Nhật ký: mọi phương án và confidence máy trả về (để xem Safari có trả confidence thật không; '?' = không có)
+      L&&R.forEach((y,i)=>L('  kết quả '+i+': '+Array.from(y).map(a=>'"'+a.transcript+'" '+(typeof a.confidence==='number'?a.confidence.toFixed(3):'?')).join(' | ')));
       hearing();
       if(!text||ended||done) return;
       const alts=R.length===1?Array.from(R[0]).map(a=>a.transcript.trim()).filter(Boolean):[text];
@@ -474,15 +476,40 @@ ACT.mic = b=>listen(b,alts=>{
   const el=document.getElementById(b.dataset.target);
   el.value=(el.value.trim()?el.value.trim()+' ':'')+alts[0]; el.dispatchEvent(new Event('input'));
 },'Micro chưa nghe được. Bạn gõ câu trả lời nhé.');
+// Cặp âm tối thiểu chứa từ mẫu t và từ nghe được h (đã normSay), lấy từ MINIMAL_PAIRS; không có thì null.
+// Nhóm '/ɪ/ – /iː/': âm thứ nhất thuộc từ 1, âm thứ hai thuộc từ 2 → ts/hs = âm của t/h. Nhóm không có ký hiệu (vd 'Âm cuối') → ts=hs=''.
+function pronPair(t,h){
+  for(const p of MINIMAL_PAIRS){
+    const i=p[0]===t&&p[2]===h?0:p[2]===t&&p[0]===h?2:-1; if(i<0) continue;
+    const s=(p[4].match(/\/[^/]+\//g)||[]).map(x=>x.slice(1,-1)), j=2-i, two=s.length===2;
+    return {t:p[i],ti:p[i+1],h:p[j],hi:p[j+1],g:p[4],ts:two?s[i/2]:'',hs:two?s[j/2]:''};
+  }
+  return null;
+}
+// Mẹo đọc một âm trong IPA_CHART (cột 3); không có thì ''
+const pronTip = s=>{const x=s&&Object.values(IPA_CHART).flat().find(y=>y[0]===s); return x?x[2]:''};
+// "Nói thử": máy chỉ kiểm tra có nhận ra đúng từ không, chưa chấm từng âm. 3 mức:
+// Chuẩn: phương án đầu khớp từ mẫu. Gần đúng: từ mẫu chỉ có ở phương án 2 trở đi. Chưa đúng: không phương án nào khớp.
+// Chỉ "Chuẩn" tính stat('pron',true); hai mức kia stat false và addMistake đúng 1 lần (listen gọi onText 1 lần mỗi lượt).
 ACT.check = b=>{
   const target=b.dataset.t, want=normSay(target);
-  const hit=alts=>alts.some(a=>{const n=normSay(a); return n===want||(' '+n+' ').includes(' '+want+' ')});
+  const hitOne=a=>{const n=normSay(a); return n===want||(' '+n+' ').includes(' '+want+' ')};
   listen(b,alts=>{
-    const ok=hit(alts);
-    stat('pron',ok);
-    if(ok) toast('✓ Chuẩn rồi! Máy nghe đúng "'+target+'"',3500);
-    else {toast('Máy nghe thành "'+alts[0]+'". Bấm loa nghe mẫu rồi thử lại nhé.',4500); addMistake('pron',alts[0],target,'Nói thử chưa chuẩn',target)}
-  },'Chưa nghe rõ, thử nói to và gần micro hơn nhé.',hit);   // hit: câu tạm khớp thì chấm sớm
+    const h0=alts[0], P=pronPair(want,normSay(h0));
+    if(hitOne(h0)){stat('pron',true); return toast('✓ Chuẩn rồi! Máy nghe đúng "'+target+'"',3500)}
+    stat('pron',false);
+    if(alts.slice(1).some(hitOne)){
+      toast('Gần đúng: máy phân vân giữa "'+h0+'" và "'+target+'". '+(P&&P.ts?'Nói rõ âm /'+P.ts+'/ hơn nhé.':'Nói rõ từng âm của "'+target+'" hơn nhé.'),5000);
+      return addMistake('pron',h0,target,'Nói thử – gần đúng: máy phân vân giữa "'+h0+'" và "'+target+'"',target);
+    }
+    let msg='Chưa đúng: máy nghe thành "'+h0+'". ', ms=4500;
+    const tt=P&&pronTip(P.ts), th=P&&pronTip(P.hs);
+    if(tt&&th){msg+='Âm /'+P.ts+'/ ('+P.t+'): '+tt+' Âm /'+P.hs+'/ ('+P.h+'): '+th; ms=8000}
+    else if(P){msg+=P.t+' '+P.ti+' và '+P.h+' '+P.hi+' khác nhau ở '+P.g.toLowerCase()+': bấm loa nghe mẫu cả hai từ rồi so nhé.'; ms=6000}
+    else msg+='Bấm loa nghe mẫu rồi thử lại nhé.';
+    toast(msg,ms);
+    addMistake('pron',h0,target,'Nói thử – chưa đúng: máy nghe thành "'+h0+'"'+(P?' (cặp '+P.g+': '+P.t+'/'+P.h+')':''),target);
+  },'Chưa nghe rõ, thử nói to và gần micro hơn nhé.',alts=>hitOne(alts[0]));   // chấm sớm chỉ khi phương án đầu của câu tạm khớp
 };
 
 // ---------- bộ máy câu hỏi dùng chung ----------

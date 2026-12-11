@@ -17,6 +17,7 @@ PRON.path = a=>{
   return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start">
   <div class="card"><div class="row between"><h3>Lộ trình phát âm</h3><span class="tag ${doneN===PRON_LESSONS.length?'ok':''}">${doneN}/${PRON_LESSONS.length}</span></div>
     <p class="small muted" style="margin:4px 0 8px">Mỗi bài 5 phút: nghe mẫu → nhắc lại → làm bài nghe. Đạt từ 6/8 là qua bài.</p>
+    ${SR?`<p class="small muted" style="margin:0 0 8px">${ICON.mic} Nói thử: máy kiểm tra xem có nhận ra đúng từ bạn nói không, chưa chấm từng âm. Nên kết hợp nghe mẫu và tự so.</p>`:''}
     ${PRON_LESSONS.map((l,i)=>`<a class="task ${S.pronDone[i]?'done':''}" href="#/pron/path/${i}" style="${i===cur?'background:var(--pink);border-radius:12px;padding-left:8px':''}"><span class="ck">${S.pronDone[i]?ICON.check:i+1}</span><span class="ipaf tt">${l.t}</span>${S.pronDone[i]?`<span class="min">${S.pronDone[i]}/8</span>`:''}</a>`).join('')}
   </div>
   <div class="stack">

@@ -55,7 +55,7 @@ Mỗi dòng là một mảng 6 phần tử: **`[từ, câu ví dụ, nghĩa câu
 | Hằng | Định dạng | Dùng ở |
 |---|---|---|
 | `IPA_CHART` | `{ 'Tên nhóm': [[ký hiệu, từ ví dụ, mẹo cho người Việt, hay nhầm?], …], … }`. Nhóm hiện có: `Nguyên âm đơn`, `Nguyên âm đôi`, `Phụ âm`. `hay nhầm` = `1` thì ô có chấm vàng, bỏ trống thì không. | Phát âm → Bảng IPA |
-| `MINIMAL_PAIRS` | `[từ 1, IPA 1, từ 2, IPA 2, nhóm]`, ví dụ `['ship','/ʃɪp/','sheep','/ʃiːp/','/ɪ/ – /iː/']`. Cặp cùng `nhóm` hiện chung một thẻ. | Cặp âm, Nghe đoán âm |
+| `MINIMAL_PAIRS` | `[từ 1, IPA 1, từ 2, IPA 2, nhóm]`, ví dụ `['ship','/ʃɪp/','sheep','/ʃiːp/','/ɪ/ – /iː/']`. Cặp cùng `nhóm` hiện chung một thẻ. Nút "Nói thử" cũng dùng: máy nghe từ mẫu thành từ còn lại của cặp thì báo mẹo hai âm lấy từ `IPA_CHART`, nên trong `nhóm` âm thứ nhất phải là âm của từ 1 (`/ɪ/ – /iː/` ↔ ship, sheep) và ký hiệu phải có trong `IPA_CHART`; nhóm không có ký hiệu (`Âm cuối`, `Đuôi -s`…) thì báo câu chung kèm IPA hai từ. | Cặp âm, Nghe đoán âm, Nói thử (`ACT.check` trong `js/loi.js`) |
 | `ENDING_WORDS` | `[từ, cách đọc, nhóm]`. Nhóm `'s'` có cách đọc `s`, `z`, `ɪz`. Nhóm `'ed'` có cách đọc `t`, `d`, `ɪd`. | Âm cuối & -s/-ed |
 | `FINAL_SOUNDS` | `[từ, IPA, âm cuối]`, ví dụ `['milk','/mɪlk/','lk']` | Âm cuối |
 | `STRESS_WORDS` | `[từ, [các âm tiết], vị trí nhấn (0 = âm tiết đầu), quy tắc]`, ví dụ `['teacher',['tea','cher'],0,'…']` | Trọng âm |

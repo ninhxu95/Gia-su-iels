@@ -9,6 +9,7 @@ huong-dan/
   du-lieu.md                định dạng dữ liệu, cách thêm từ / bài mới
   ma-truy-cap.md            mã truy cập gia sư AI, trang /quan-tri/, KV, hạn mức
   deploy.md                 deploy Cloudflare, kiểm tra sau deploy, binding/secret
+  de-xuat-cham-phat-am.md   đề xuất chấm phát âm thật (so dịch vụ, chi phí, việc cần làm); chưa làm
 tools/
   kiem-tra-tach.mjs         script kiểm tra (xem mục Kiểm tra)
   thu-ma-truy-cap.mjs       chạy thử mã truy cập: _worker.js thật với KV giả
@@ -90,7 +91,7 @@ Vì sao chạy được khi tách thành nhiều file:
 
 ## Service worker (`public/sw.js`)
 
-- `CACHE` (hiện là `gia-su-ielts-v8`): khi activate, xóa mọi cache có tên khác.
+- `CACHE` (hiện là `gia-su-ielts-v9`): khi activate, xóa mọi cache có tên khác.
 - `SHELL`: các file lưu sẵn lúc cài, đường dẫn tuyệt đối. Phải khớp các `<link>`/`<script src>` trong `index.html` cộng `/`, `/index.html`.
 - Trang chính (navigate): ưu tiên mạng nhưng **chờ tối đa 3 giây**. Quá 3 giây hoặc mất mạng thì trả `/index.html` đã lưu; fetch vẫn chạy tiếp ở nền (`e.waitUntil`) để cập nhật bản lưu. Chưa có bản lưu (lần đầu mở) thì tiếp tục chờ mạng. **Chỉ lưu vào `/index.html` khi đường dẫn là `/` hoặc `/index.html`** và tải thành công.
 - File khác cùng nguồn (css, js, icon, data…): **có bản lưu thì trả ngay**, đồng thời tải bản mới ở nền và cập nhật bản lưu khi `res.ok` (`e.waitUntil`). Chưa có bản lưu thì lấy từ mạng. Nhờ vậy mạng yếu app vẫn mở nhanh.
