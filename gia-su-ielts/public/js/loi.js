@@ -120,8 +120,11 @@ function speak(text,opt={}){
 }
 
 // ---------- micro (giọng nói → chữ) ----------
-// MIC_REUSE: true = dùng một đối tượng nhận giọng nói cho mọi lượt; false = tạo mới mỗi lượt. Để so hai cách trên iPhone.
-const MIC_REUSE = true;
+// MIC_LOG: nhật ký chẩn đoán, chỉ bật khi địa chỉ có ?mic=log (vd /?mic=log#/pron).
+// MIC_REUSE: true = dùng một đối tượng nhận giọng nói cho mọi lượt; false = tạo mới mỗi lượt.
+// Chỉ đọc reuse khi có mic=log: ?mic=log&reuse=0 → false (để so hai cách trên iPhone); học viên bình thường luôn true.
+const MIC_LOG = /(^|&)mic=log(&|$)/.test(location.search.slice(1));
+const MIC_REUSE = !(MIC_LOG && /(^|&)reuse=0(&|$)/.test(location.search.slice(1)));
 const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
 const micBtn = target=>SR?`<button class="btn ghost" data-act="mic" data-target="${target}">${ICON.mic} Nói</button>`:'';
 // Nút "Nói thử": nói một từ/câu, máy nghe và so với mẫu
@@ -142,26 +145,31 @@ function micToast(code,other,msg){
   const t=$('#toast .toast'); if(t){const s=document.createElement('small'); s.textContent=' (mã: '+code+')'; t.append(s)}
 }
 
-// Nhật ký micro để chẩn đoán: chỉ bật khi địa chỉ có ?mic=log (vd /?mic=log#/pron).
-// Không có ?mic=log thì không hiện khung, không ghi gì (mọi chỗ ghi đều viết dạng L&&L(...)).
-const MIC_LOG = /(^|&)mic=log(&|$)/.test(location.search.slice(1));
-let micLines = [], micBox = null;
+// Nhật ký micro (MIC_LOG). Không có ?mic=log thì không hiện khung, không ghi gì (mọi chỗ ghi đều viết dạng L&&L(...)).
+// Dòng đầu (MIC_HEAD): chế độ reuse và phiên bản iOS; luôn đứng đầu, không bị Xóa hay đẩy ra khỏi 40 dòng.
+let micLines = [], micBox = null, MIC_HEAD = '';
+function micHead(){
+  const ua=navigator.userAgent||'', m=ua.match(/(?:iPhone|iPad|iPod).*? OS (\d+(?:_\d+)*)/), v=ua.match(/Version\/([\d.]+)/);
+  const os=m?'iOS '+m[1].replace(/_/g,'.'):(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1?'iPad (trình duyệt báo là Mac)':'không phải iOS');
+  return 'reuse='+(MIC_REUSE?1:0)+' · '+os+(v?' · Safari '+v[1]:'');
+}
 function mlog(T,s){
   micLines.push('#'+T.n+' +'+Math.round(performance.now()-T.t0)+'ms  '+s);
   if(micLines.length>40) micLines.shift();
   if(micBox) micBox.querySelector('pre').textContent=micLines.join('\n');
 }
 function micCopy(){
-  const t=micLines.join('\n'), done=()=>toast('Đã chép nhật ký micro');
+  const t=[MIC_HEAD].concat(micLines).join('\n'), done=()=>toast('Đã chép nhật ký micro');
   const old=()=>{const a=document.createElement('textarea'); a.value=t; a.setAttribute('readonly',''); a.style.cssText='position:fixed;top:0;opacity:0';
     document.body.append(a); a.select(); try{document.execCommand('copy'); done()}catch(e){} a.remove()};
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,old); else old();
 }
 if(MIC_LOG){
+  MIC_HEAD=micHead();
   micBox=document.createElement('div');
   micBox.style.cssText='position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:70;max-height:35vh;display:flex;flex-direction:column;background:rgba(20,14,16,.92);color:#fff;font:12px/1.4 ui-monospace,Menlo,monospace';
   const bt='style="min-height:36px;padding:4px 14px;border:0;border-radius:8px;background:#fff;color:#222;font:inherit"';
-  micBox.innerHTML=`<div style="display:flex;gap:8px;align-items:center;padding:4px 8px"><b style="flex:1">Nhật ký micro</b><button type="button" data-mlog="xoa" ${bt}>Xóa</button><button type="button" data-mlog="chep" ${bt}>Chép</button></div><pre style="margin:0;padding:0 8px 6px;overflow:auto;white-space:pre-wrap"></pre>`;
+  micBox.innerHTML=`<div style="display:flex;gap:8px;align-items:center;padding:4px 8px"><b style="flex:1">Nhật ký micro</b><button type="button" data-mlog="xoa" ${bt}>Xóa</button><button type="button" data-mlog="chep" ${bt}>Chép</button></div><div style="padding:0 8px;opacity:.8">${esc(MIC_HEAD)}</div><pre style="margin:0;padding:0 8px 6px;overflow:auto;white-space:pre-wrap"></pre>`;
   micBox.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.mlog;
     if(k==='xoa'){micLines=[]; micBox.querySelector('pre').textContent=''} else if(k==='chep') micCopy()});
   document.body.append(micBox);
