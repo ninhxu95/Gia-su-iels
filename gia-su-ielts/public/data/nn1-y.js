@@ -12,7 +12,7 @@ roots:[
 ],
 prefixes:[
   ['hyper-','trên mức, quá nhiều','hypertension','tăng huyết áp'],
-  ['hypo-','dưới mức, quá ít','hypoglycaemia','hạ đường huyết'],
+  ['hypo-','dưới mức, quá ít','hypoglycemia','hạ đường huyết'],
 ],
 suffixes:[
   ['-itis','viêm','gastritis','viêm dạ dày'],
