@@ -187,6 +187,11 @@ const MIC_IDLE = 800, MIC_MAX = 7000, MIC_WAIT = 3000, MIC_DEAF = 5000;
 // iPhone: onaudiostart đến dưới MIC_FAST ms sau start() thì micro không thu thật (lượt hỏng) → mở lại một lần.
 // Lần mở lại không có onaudiostart sau MIC_REWAIT ms thì coi như thất bại (không để nút treo tới 7 giây).
 const MIC_FAST = 120, MIC_REWAIT = 2000;
+// Micro "nóng": lượt trước vừa nghe được giọng thật (onspeechstart/onresult) chưa quá MIC_WARM_MS thì Safari còn giữ phiên âm thanh,
+// onaudiostart nhanh ở lượt mới là thật → không mở lại (mở lại lúc này dễ bị từ chối vì không còn trong lượt bấm → báo fast-audiostart).
+// Micro thật sự không thu thì vẫn còn hẹn 5 giây (MIC_DEAF) báo "Máy chưa nghe thấy giọng bạn".
+const MIC_WARM_MS = 10000;
+let MIC_HEARD = 0;    // performance.now() lần gần nhất nghe được giọng thật (0 = chưa có)
 let MIC = null;       // lượt đang nghe (phía app): {b, stop, cancel}
 let MIC_REC = null;   // đối tượng nhận giọng nói để dùng lại (khi MIC_REUSE)
 let MIC_OPEN = null;  // đối tượng đã start() mà Safari chưa gọi onend thật; null = lượt trước đã kết thúc thật
@@ -197,6 +202,7 @@ function listen(b,onText,other,match){
   // Bấm lại chính nút đang nghe: dừng sớm, dùng câu đã nghe. Bấm nút micro khác: hủy lượt cũ, không báo gì.
   if(MIC){if(MIC.b===b){MIC.stop(); return} MIC.cancel()}
   const old=b.innerHTML, prevOpen=!!MIC_OPEN;
+  const warmMs=MIC_HEARD?Math.round(performance.now()-MIC_HEARD):-1, warm=warmMs>=0&&warmMs<MIC_WARM_MS;   // micro còn nóng từ lượt trước
   let r=null, reused=false, heard=[], err='', done=false, ended=false, byApp=false, cancelled=false, uiDone=false, idle=0, max=0;
   let stopping=false, heardAny=false, deaf=false, quiet=0;   // đã stop(); đã nghe thấy giọng; dừng vì 5 giây không nghe thấy; hẹn giờ 5 giây
   let reopened=false, audioOk=false, t1=0, wd=0;                   // đã mở lại (tối đa 1 lần mỗi lượt); đã có onaudiostart hợp lệ; lúc start() đối tượng hiện tại; hẹn chờ lần mở lại
@@ -241,7 +247,7 @@ function listen(b,onText,other,match){
     // Micro đã thu: đổi nút, và hẹn 5 giây nếu chưa nghe thấy giọng
     const ready=()=>{audioOk=true; clearTimeout(wd); if(ended||cancelled||done||stopping) return; b.innerHTML='🎙 Mời bạn nói'; b.classList.add('nghe');
       if(!heardAny&&!quiet) quiet=setTimeout(()=>{L&&L('hết 5 giây không nghe thấy'); deaf=true; stop()},MIC_DEAF)};
-    const hearing=()=>{heardAny=true; clearTimeout(quiet)};   // có onspeechstart hoặc onresult: hủy hẹn 5 giây
+    const hearing=()=>{heardAny=true; MIC_HEARD=performance.now(); clearTimeout(quiet)};   // có onspeechstart hoặc onresult: hủy hẹn 5 giây, ghi lúc nghe được giọng
     // Sự kiện của đối tượng đã bị thay khi mở lại: chỉ ghi nhật ký, không đụng tới lượt (nút, báo lỗi, chấm)
     const stale=k=>{if(x===r) return false; L&&L(k+' (đối tượng cũ)'); return true};
     x.lang=S.settings.accent; x.interimResults=true; x.maxAlternatives=5; x.continuous=false;
@@ -249,10 +255,11 @@ function listen(b,onText,other,match){
     x.onaudiostart=()=>{
       if(stale('onaudiostart')) return; L&&L('onaudiostart');
       const ms=Math.round(performance.now()-t1);
-      if(MIC_REOPEN&&ms<MIC_FAST&&!ended&&!cancelled&&!done&&!stopping){
+      if(MIC_REOPEN&&ms<MIC_FAST&&!warm&&!ended&&!cancelled&&!done&&!stopping){
         if(!reopened){L&&L('audiostart quá nhanh ('+ms+' ms) → mở lại'); return reopen()}
         L&&L('lần mở lại vẫn audiostart quá nhanh ('+ms+' ms) → dừng'); return failFast();
       }
+      if(MIC_REOPEN&&ms<MIC_FAST&&warm) L&&L('audiostart nhanh ('+ms+' ms) nhưng micro còn nóng (nghe được giọng '+(warmMs/1000).toFixed(1)+' giây trước) → không mở lại');
       ready();
     };
     x.onspeechstart=()=>{if(stale('onspeechstart')) return; L&&L('onspeechstart'); hearing()};

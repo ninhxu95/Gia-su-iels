@@ -1,6 +1,6 @@
 // Service worker: mở được khi mất mạng; riêng /api/ và /quan-tri/ luôn đi qua mạng, không lưu cache.
 // Thêm, đổi tên hay xóa file trong public/ thì cập nhật SHELL và tăng số phiên bản CACHE.
-const CACHE = 'gia-su-ielts-v10';
+const CACHE = 'gia-su-ielts-v11';
 const SHELL = [
   '/',
   '/index.html',

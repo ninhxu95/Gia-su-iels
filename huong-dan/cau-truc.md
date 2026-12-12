@@ -15,6 +15,8 @@ tools/
   kiem-tra-tach.mjs         script kiểm tra (xem mục Kiểm tra)
   thu-ma-truy-cap.mjs       chạy thử mã truy cập: _worker.js thật với KV giả
   kiem-tra-nn1.mjs          kiểm tra dữ liệu Ôn thi NN1 (định dạng, giải thích, số lượng)
+  thu-micro.mjs             giả lập micro: listen(), ACT.mic, ACT.check với SpeechRecognition giả, đồng hồ giả
+  thu-cham.mjs              giả lập chấm "Nói thử": 3 mức, cặp âm, độ dài câu báo
   .goc/index.html           bản index.html gốc trước khi tách — chỉ có trên máy, không commit
 gia-su-ielts/
   .dev.vars                 (tự tạo, không commit) khóa để chạy thử AI bằng wrangler
@@ -111,7 +113,7 @@ Vì sao chạy được khi tách thành nhiều file:
 
 ## Service worker (`public/sw.js`)
 
-- `CACHE` (hiện là `gia-su-ielts-v10`): khi activate, xóa mọi cache có tên khác.
+- `CACHE` (hiện là `gia-su-ielts-v11`): khi activate, xóa mọi cache có tên khác.
 - `SHELL`: các file lưu sẵn lúc cài, đường dẫn tuyệt đối. Phải khớp các `<link>`/`<script src>` trong `index.html` cộng `/`, `/index.html`.
 - Trang chính (navigate): ưu tiên mạng nhưng **chờ tối đa 3 giây**. Quá 3 giây hoặc mất mạng thì trả `/index.html` đã lưu; fetch vẫn chạy tiếp ở nền (`e.waitUntil`) để cập nhật bản lưu. Chưa có bản lưu (lần đầu mở) thì tiếp tục chờ mạng. **Chỉ lưu vào `/index.html` khi đường dẫn là `/` hoặc `/index.html`** và tải thành công.
 - File khác cùng nguồn (css, js, icon, data…): **có bản lưu thì trả ngay**, đồng thời tải bản mới ở nền và cập nhật bản lưu khi `res.ok` (`e.waitUntil`). Chưa có bản lưu thì lấy từ mạng. Nhờ vậy mạng yếu app vẫn mở nhanh.
@@ -139,6 +141,8 @@ Vì sao chạy được khi tách thành nhiều file:
 - `node --check <file>.js`: kiểm tra cú pháp từng file.
 - `node tools/thu-ma-truy-cap.mjs`: chạy thử mã truy cập (KV giả), phải báo ĐẠT. Chạy sau mỗi lần sửa `_worker.js`.
 - `node tools/kiem-tra-nn1.mjs`: kiểm tra `data/nn1*.js`, gồm cả câu thiếu giải thích và câu hỏi đọc, nghe chưa hoàn chỉnh. Thêm `--du` để báo thiếu số lượng là lỗi (dùng trước khi gộp), `--unit N` để chỉ xem một Unit.
+- `node tools/thu-micro.mjs`: giả lập phần micro của `js/loi.js` (đoạn `// ---------- micro` và `ACT.mic`, `ACT.check`) bằng `SpeechRecognition` giả và đồng hồ giả, phải báo ĐẠT. Chạy sau mỗi lần sửa `listen()`. Có các ca riêng cho iPhone: lượt trước chưa `onend`, dùng lại đối tượng (`?mic=log&reuse=0`), mở lại khi `onaudiostart` quá nhanh (nhóm K, L), bấm "Nói thử" 2–3 lần liên tiếp (nhóm M). Mặc định đọc `js/loi.js` và `data/phat-am.js` của repo; muốn thử bản khác thì `node tools/thu-micro.mjs <loi.js> [phat-am.js]`.
+- `node tools/thu-cham.mjs`: giả lập phần chấm "Nói thử" (`pronPair`, `pronTip`, `ACT.check`): Chuẩn / Gần đúng / Chưa đúng, cặp âm trong `MINIMAL_PAIRS`, chấm sớm, câu báo ≤ 120 ký tự cho cả 21 cặp hai chiều. Thêm `--in-cau` để in 42 câu báo "Chưa đúng". Chạy sau mỗi lần sửa phần chấm hoặc `MINIMAL_PAIRS`, `IPA_CHART`.
 - `node tools/kiem-tra-tach.mjs --cau-truc`: chạy sau mỗi lần thêm hay đổi file.
   - Bước 4: `SHELL` khớp `index.html`, mọi file đều có.
   - Bước 5: `public/` không có `.md`, `.dev.vars`, `.env`, `.wrangler`, và có `_worker.js` ở gốc.
