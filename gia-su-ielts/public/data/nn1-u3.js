@@ -55,7 +55,7 @@ grammar: [
  err:[['The train is very faster than the bus.','The train is much faster than the bus.','very không đi với so sánh hơn. Dùng much, a lot hoặc far.'],
       ['The taxi is much expensive than the bus.','The taxi is much more expensive than the bus.','much chỉ là từ bổ nghĩa, vẫn cần more cho tính từ dài expensive.'],
       ['This is by far most crowded station.','This is by far the most crowded station.','by far đi với the + so sánh nhất, không bỏ the.'],
-      ['The bus is a lot fast than the metro.','The bus is a lot slower than the metro.','Sau a lot vẫn cần dạng so sánh hơn: faster hoặc slower, kèm than. Tính từ nguyên mẫu fast thì sai.'],
+      ['The bus is a lot slow than the metro.','The bus is a lot slower than the metro.','Sau a lot vẫn cần dạng so sánh hơn (slower) và than. Tính từ nguyên mẫu slow thì sai.'],
       ['Walking is a bit more cheaper than cycling.','Walking is a bit cheaper than cycling.','cheaper đã là so sánh hơn rồi, không thêm more.']],
  q:[['A plane is ___ faster than a train.',['very','much','most','more'],1,'much đứng trước so sánh hơn faster để nói khác nhau nhiều. very không dùng với so sánh hơn; most và more không đi trước faster.'],
     ['The bus is ___ slower than the metro. It only takes five minutes longer.',['much','far','a bit','very'],2,'Chỉ lâu hơn năm phút là khác ít nên dùng a bit. much và far nói khác nhiều; very không đi với so sánh hơn.'],
