@@ -77,6 +77,7 @@ Câu có chỗ trống `___` thì sổ lỗi ghi cả câu đã điền: câu sa
    - Bài đếm âm tiết: số nguyên âm trong IPA (tính cả nguyên âm đôi) phải bằng số âm tiết của đáp án.
    - Không chọn từ có âm tiết không nguyên âm (l, n ở cuối như hospital /ˈhɒspɪtl/, listen /ˈlɪsn/). Nếu buộc phải dùng thì thêm một câu giải thích vào `rule` và vào giải thích của câu đó.
    - Mọi IPA theo giọng Anh-Anh, thống nhất với `data/tu-vung.js`.
+   - Riêng thuật ngữ Y viết theo chính tả Anh-Mỹ như giáo trình The Language of Medicine (anemia, hematology, esophagus). IPA vẫn theo giọng Anh-Anh. Nếu cách viết Anh-Anh khác thì ghi chú trong phần nghĩa, ví dụ (Anh-Anh: anaemia).
 
 Thêm vào đó:
 - Mỗi câu chỉ có một đáp án đúng rõ ràng. Phương án nhiễu là lỗi thật người học hay mắc.
