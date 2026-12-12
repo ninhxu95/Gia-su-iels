@@ -122,7 +122,11 @@ ACT['nn1-noi-go'] = ()=>{
 };
 ACT['nn1-noi-again'] = ()=>{Object.assign(NOI_ST,{go:false,i:0,rev:false,ans:[]}); render()};
 ACT['nn1-noi-rev'] = ()=>{const el=$('#noi-sa'); if(el) NOI_ST.ans[NOI_ST.i]=el.value; NOI_ST.rev=!NOI_ST.rev; render()};
+// Micro đang nghe (MIC của loi.js) mà chuyển lượt thì câu máy nói tiếp sẽ cắt micro và mất câu vừa nói:
+// nhắc người học bấm lại nút Nói để dừng trước.
+function nn1NoiMicBusy(){if(typeof MIC!=='undefined'&&MIC){toast('Micro đang nghe. Bấm lại nút Nói để dừng, rồi chuyển lượt.'); return true} return false}
 ACT['nn1-noi-next'] = ()=>{
+  if(nn1NoiMicBusy()) return;
   const f=nn1NoiFind(NOI_ST.id), st=NOI_ST; if(!f) return;
   const el=$('#noi-sa'); if(el) st.ans[st.i]=el.value;
   const T=f.s.turns;
@@ -255,6 +259,7 @@ ACT['nn1-noi-ask'] = ()=>{
 };
 // Xong lượt: ghi câu của người học, máy nói lượt sau (gọi speak trực tiếp trong lượt bấm).
 ACT['nn1-noi-next2'] = ()=>{
+  if(nn1NoiMicBusy()) return;
   const E=NOI_EX; if(E.phase!=='run') return;
   const t=E.turns[E.idx], ta=$('#noi-ans');
   E.log.push({who:t.who,en:t.en});
@@ -265,6 +270,7 @@ ACT['nn1-noi-next2'] = ()=>{
   nn1NoiPaint(); nn1NoiTick();
 };
 ACT['nn1-noi-end'] = ()=>{
+  if(nn1NoiMicBusy()) return;
   const E=NOI_EX, t=E.turns[E.idx], ta=$('#noi-ans');
   if(E.phase!=='run') return;
   E.log.push({who:t.who,en:t.en});

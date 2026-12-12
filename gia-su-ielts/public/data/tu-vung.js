@@ -9,7 +9,8 @@
 const TOPICS = {
   numbers:'Số đếm', colors:'Màu sắc', time:'Ngày & thời gian', greetings:'Chào hỏi', classroom:'Lớp học',
   family:'Gia đình', study:'Học tập', work:'Công việc', travel:'Du lịch', health:'Sức khỏe',
-  environment:'Môi trường', technology:'Công nghệ', daily:'Đời sống', academic:'Học thuật'
+  environment:'Môi trường', technology:'Công nghệ', daily:'Đời sống', academic:'Học thuật',
+  sport:'Thể thao & thi đấu', transport:'Giao thông', challenges:'Thử thách & kể chuyện', medical:'Y khoa'
 };
 
 // Danh sách từ theo cấp CEFR (dựa theo Oxford 3000) + Academic Word List (AWL).
@@ -159,12 +160,29 @@ journey | /ˈdʒɜːni/ | n | hành trình`},
 healthy | /ˈhelθi/ | adj | khỏe mạnh, tốt cho sức khỏe
 exercise | /ˈeksəsaɪz/ | n, v | bài tập; tập thể dục
 medicine | /ˈmedsn/ | n | thuốc; y học
-pain | /peɪn/ | n | cơn đau`},
+pain | /peɪn/ | n | cơn đau
+vitamin | /ˈvɪtəmɪn/ | n | vitamin
+patient | /ˈpeɪʃnt/ | n | bệnh nhân
+symptom | /ˈsɪmptəm/ | n | triệu chứng
+appointment | /əˈpɔɪntmənt/ | n | cuộc hẹn, lịch hẹn khám
+temperature | /ˈtemprətʃə/ | n | nhiệt độ; thân nhiệt (have a temperature = bị sốt)
+cough | /kɒf/ | n, v | cơn ho; ho
+fever | /ˈfiːvə/ | n | sốt, cơn sốt
+headache | /ˈhedeɪk/ | n | cơn đau đầu
+advice | /ədˈvaɪs/ | n | lời khuyên
+relax | /rɪˈlæks/ | v | thư giãn, nghỉ ngơi
+tired | /ˈtaɪəd/ | adj | mệt, mệt mỏi
+calm | /kɑːm/ | adj | bình tĩnh, êm dịu`},
 {level:'A2', topic:'environment', words:`
 pollution | /pəˈluːʃn/ | n | sự ô nhiễm
 recycle | /ˌriːˈsaɪkl/ | v | tái chế
 plastic | /ˈplæstɪk/ | n, adj | nhựa
-climate | /ˈklaɪmət/ | n | khí hậu`},
+climate | /ˈklaɪmət/ | n | khí hậu
+rubbish | /ˈrʌbɪʃ/ | n | rác (không đếm được)
+litter | /ˈlɪtə/ | n | rác vứt bừa bãi
+bottle | /ˈbɒtl/ | n | cái chai
+bag | /bæɡ/ | n | cái túi
+save | /seɪv/ | v | tiết kiệm; cứu`},
 {level:'A2', topic:'technology', words:`
 website | /ˈwebsaɪt/ | n | trang web
 download | /ˌdaʊnˈləʊd/ | v | tải xuống
@@ -172,7 +190,58 @@ online | /ˌɒnˈlaɪn/ | adj, adv | trực tuyến`},
 {level:'A2', topic:'daily', words:`
 cook | /kʊk/ | v | nấu ăn
 shopping | /ˈʃɒpɪŋ/ | n | việc mua sắm
-usually | /ˈjuːʒuəli/ | adv | thường thường`},
+usually | /ˈjuːʒuəli/ | adv | thường thường
+order | /ˈɔːdə/ | n, v | đơn đặt hàng; đặt hàng
+address | /əˈdres/ | n | địa chỉ
+customer | /ˈkʌstəmə/ | n | khách hàng
+receive | /rɪˈsiːv/ | v | nhận được
+package | /ˈpækɪdʒ/ | n | gói hàng, bưu kiện`},
+{level:'A2', topic:'sport', words:`
+competition | /ˌkɒmpəˈtɪʃn/ | n | cuộc thi, sự thi đấu
+team | /tiːm/ | n | đội, nhóm
+match | /mætʃ/ | n | trận đấu
+race | /reɪs/ | n | cuộc đua
+rule | /ruːl/ | n | luật, quy tắc
+coach | /kəʊtʃ/ | n | huấn luyện viên
+player | /ˈpleɪə/ | n | người chơi, cầu thủ
+win | /wɪn/ | v | thắng, giành chiến thắng
+winner | /ˈwɪnə/ | n | người thắng cuộc
+score | /skɔː/ | n, v | tỉ số; ghi bàn, ghi điểm
+prize | /praɪz/ | n | giải thưởng
+hobby | /ˈhɒbi/ | n | sở thích
+club | /klʌb/ | n | câu lạc bộ
+member | /ˈmembə/ | n | thành viên
+join | /dʒɔɪn/ | v | tham gia, gia nhập`},
+{level:'A2', topic:'transport', words:`
+train | /treɪn/ | n, v | tàu hỏa; tập luyện
+bicycle | /ˈbaɪsɪkl/ | n | xe đạp
+motorbike | /ˈməʊtəbaɪk/ | n | xe máy
+taxi | /ˈtæksi/ | n | taxi
+station | /ˈsteɪʃn/ | n | nhà ga, trạm
+road | /rəʊd/ | n | con đường
+driver | /ˈdraɪvə/ | n | tài xế
+passenger | /ˈpæsɪndʒə/ | n | hành khách
+arrive | /əˈraɪv/ | v | đến nơi
+expensive | /ɪkˈspensɪv/ | adj | đắt
+cheap | /tʃiːp/ | adj | rẻ
+fast | /fɑːst/ | adj | nhanh
+slow | /sləʊ/ | adj | chậm
+safe | /seɪf/ | adj | an toàn`},
+{level:'A2', topic:'challenges', words:`
+puzzle | /ˈpʌzl/ | n | câu đố, trò xếp hình
+solve | /sɒlv/ | v | giải (câu đố, bài toán)
+difficult | /ˈdɪfɪkəlt/ | adj | khó
+mistake | /mɪˈsteɪk/ | n | lỗi sai
+fail | /feɪl/ | v | trượt, thất bại
+remember | /rɪˈmembə/ | v | nhớ
+forget | /fəˈɡet/ | v | quên
+lose | /luːz/ | v | thua, làm mất
+practise | /ˈpræktɪs/ | v | luyện tập
+nervous | /ˈnɜːvəs/ | adj | lo lắng, hồi hộp
+proud | /praʊd/ | adj | tự hào
+suddenly | /ˈsʌdnli/ | adv | đột nhiên
+finally | /ˈfaɪnəli/ | adv | cuối cùng
+surprise | /səˈpraɪz/ | n | điều bất ngờ`},
 
 {level:'B1', topic:'family', words:`
 elderly | /ˈeldəli/ | adj | cao tuổi
@@ -205,14 +274,76 @@ habit | /ˈhæbɪt/ | n | thói quen`},
 environment | /ɪnˈvaɪrənmənt/ | n | môi trường
 waste | /weɪst/ | n, v | rác thải; lãng phí
 energy | /ˈenədʒi/ | n | năng lượng
-protect | /prəˈtekt/ | v | bảo vệ`},
+protect | /prəˈtekt/ | v | bảo vệ
+reduce | /rɪˈdjuːs/ | v | giảm bớt
+reusable | /ˌriːˈjuːzəbl/ | adj | dùng lại được
+harmful | /ˈhɑːmfl/ | adj | có hại
+damage | /ˈdæmɪdʒ/ | n, v | thiệt hại; làm hại`},
 {level:'B1', topic:'technology', words:`
 device | /dɪˈvaɪs/ | n | thiết bị
 social media | /ˌsəʊʃl ˈmiːdiə/ | n | mạng xã hội
 invent | /ɪnˈvent/ | v | phát minh`},
 {level:'B1', topic:'daily', words:`
 crowded | /ˈkraʊdɪd/ | adj | đông đúc
-convenient | /kənˈviːniənt/ | adj | tiện lợi`},
+convenient | /kənˈviːniənt/ | adj | tiện lợi
+lifestyle | /ˈlaɪfstaɪl/ | n | lối sống
+vegetable | /ˈvedʒtəbl/ | n | rau củ
+scientist | /ˈsaɪəntɪst/ | n | nhà khoa học
+delivery | /dɪˈlɪvəri/ | n | việc giao hàng
+refund | /ˈriːfʌnd/ | n | tiền hoàn lại`},
+{level:'B1', topic:'sport', words:`
+compete | /kəmˈpiːt/ | v | thi đấu, cạnh tranh
+referee | /ˌrefəˈriː/ | n | trọng tài
+champion | /ˈtʃæmpiən/ | n | nhà vô địch
+beat | /biːt/ | v | đánh bại
+athlete | /ˈæθliːt/ | n | vận động viên
+injury | /ˈɪndʒəri/ | n | chấn thương
+opponent | /əˈpəʊnənt/ | n | đối thủ
+fair | /feə/ | adj | công bằng, đúng luật
+stadium | /ˈsteɪdiəm/ | n | sân vận động`},
+{level:'B1', topic:'transport', words:`
+traffic | /ˈtræfɪk/ | n | giao thông, xe cộ
+accident | /ˈæksɪdənt/ | n | tai nạn
+helmet | /ˈhelmɪt/ | n | mũ bảo hiểm
+distance | /ˈdɪstəns/ | n | khoảng cách
+commute | /kəˈmjuːt/ | v | đi làm hằng ngày (đi lại giữa nhà và nơi làm việc)
+dangerous | /ˈdeɪndʒərəs/ | adj | nguy hiểm
+comfortable | /ˈkʌmftəbl/ | adj | thoải mái, dễ chịu`},
+{level:'B1', topic:'challenges', words:`
+challenge | /ˈtʃælɪndʒ/ | n | thử thách
+memory | /ˈmeməri/ | n | trí nhớ, kỷ niệm
+brave | /breɪv/ | adj | dũng cảm
+succeed | /səkˈsiːd/ | v | thành công
+improve | /ɪmˈpruːv/ | v | cải thiện, tiến bộ
+give up | /ɡɪv ˈʌp/ | phr | bỏ cuộc, từ bỏ
+manage | /ˈmænɪdʒ/ | v | xoay xở được, làm được
+notice | /ˈnəʊtɪs/ | v | nhận ra, để ý thấy
+progress | /ˈprəʊɡres/ | n | sự tiến bộ`},
+{level:'B1', topic:'medical', words:`
+diagnosis | /ˌdaɪəɡˈnəʊsɪs/ | n | chẩn đoán
+treatment | /ˈtriːtmənt/ | n | điều trị
+prescription | /prɪˈskrɪpʃn/ | n | đơn thuốc
+injection | /ɪnˈdʒekʃn/ | n | mũi tiêm
+ward | /wɔːd/ | n | buồng bệnh, khu điều trị nội trú
+nurse | /nɜːs/ | n | y tá, điều dưỡng
+surgeon | /ˈsɜːdʒən/ | n | bác sĩ phẫu thuật
+blood pressure | /ˈblʌd ˌpreʃə/ | n | huyết áp
+allergy | /ˈælədʒi/ | n | dị ứng
+X-ray | /ˈeks reɪ/ | n | chụp X-quang; phim X-quang
+operation | /ˌɒpəˈreɪʃn/ | n | ca phẫu thuật
+infection | /ɪnˈfekʃn/ | n | nhiễm trùng
+dose | /dəʊs/ | n | liều thuốc
+recover | /rɪˈkʌvə/ | v | hồi phục
+pharmacy | /ˈfɑːməsi/ | n | hiệu thuốc, nhà thuốc
+clinic | /ˈklɪnɪk/ | n | phòng khám
+ambulance | /ˈæmbjələns/ | n | xe cứu thương
+emergency | /ɪˈmɜːdʒənsi/ | n | cấp cứu, tình huống khẩn cấp
+vaccine | /ˈvæksiːn/ | n | vắc-xin
+wound | /wuːnd/ | n | vết thương
+rash | /ræʃ/ | n | phát ban
+swelling | /ˈswelɪŋ/ | n | chỗ sưng
+dizzy | /ˈdɪzi/ | adj | chóng mặt
+bandage | /ˈbændɪdʒ/ | n | băng (vết thương)`},
 
 {level:'B2', topic:'family', words:`
 upbringing | /ˈʌpbrɪŋɪŋ/ | n | sự nuôi dạy, giáo dưỡng
