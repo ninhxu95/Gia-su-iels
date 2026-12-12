@@ -14,6 +14,7 @@ huong-dan/
 tools/
   kiem-tra-tach.mjs         script kiểm tra (xem mục Kiểm tra)
   thu-ma-truy-cap.mjs       chạy thử mã truy cập: _worker.js thật với KV giả
+  kiem-tra-nn1.mjs          kiểm tra dữ liệu Ôn thi NN1 (định dạng, giải thích, số lượng)
   .goc/index.html           bản index.html gốc trước khi tách — chỉ có trên máy, không commit
 gia-su-ielts/
   .dev.vars                 (tự tạo, không commit) khóa để chạy thử AI bằng wrangler
@@ -137,6 +138,7 @@ Vì sao chạy được khi tách thành nhiều file:
 
 - `node --check <file>.js`: kiểm tra cú pháp từng file.
 - `node tools/thu-ma-truy-cap.mjs`: chạy thử mã truy cập (KV giả), phải báo ĐẠT. Chạy sau mỗi lần sửa `_worker.js`.
+- `node tools/kiem-tra-nn1.mjs`: kiểm tra `data/nn1*.js`, gồm cả câu thiếu giải thích và câu hỏi đọc, nghe chưa hoàn chỉnh. Thêm `--du` để báo thiếu số lượng là lỗi (dùng trước khi gộp), `--unit N` để chỉ xem một Unit.
 - `node tools/kiem-tra-tach.mjs --cau-truc`: chạy sau mỗi lần thêm hay đổi file.
   - Bước 4: `SHELL` khớp `index.html`, mọi file đều có.
   - Bước 5: `public/` không có `.md`, `.dev.vars`, `.env`, `.wrangler`, và có `_worker.js` ở gốc.

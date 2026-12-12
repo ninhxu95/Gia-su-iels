@@ -51,7 +51,7 @@ function nn1Home(){
 // ---------- bộ câu hỏi luyện ----------
 // Câu trong dữ liệu NN1: [câu, [phương án], chỉ số đáp án đúng, giải thích]. Phương án được xáo khi hiện.
 // kind quyết định loại lỗi trong sổ lỗi và kỹ năng thống kê: [loại lỗi ('' = không ghi), kỹ năng trong SKILLS].
-const NN1_KIND = {gram:['gram','grammar'], vocab:['vocab','vocab'], read:['read','reading'], med:['med','vocab'], listen:['','listening']};
+const NN1_KIND = {gram:['gram','grammar'], vocab:['vocab','vocab'], read:['read','reading'], med:['med','vocab'], listen:['','listening'], pron:['pron','pron']};
 function nn1Item(raw){
   const [q,opts,ans,ex]=raw, order=shuffle(opts.map((_,i)=>i));
   return {q:esc(q).replace(/___/g,'<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>'), opts:order.map(i=>esc(opts[i])), ans:order.indexOf(ans), explain:esc(ex), raw, order};

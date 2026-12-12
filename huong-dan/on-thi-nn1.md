@@ -42,7 +42,9 @@ S.nn1 = {plan:{0:true,…}, g:{'u1-ps':9}, r:{'u1-r1':4}, l:{'u1-l1':5}, s:{'u1-
 ```
 
 - `plan[i]`: đã học buổi i của `NN1_PLAN`. **Chỉ thêm buổi vào cuối mảng, không đổi thứ tự.**
-- `g`, `r`, `l`, `s`, `m`: điểm cao nhất theo id (ngữ pháp, đọc, nghe, nói, thuật ngữ Y). Ghi bằng `nn1Best(trường, id, điểm)`. **Không đổi id đã phát hành.**
+- `g`, `r`, `m`: điểm cao nhất theo id (ngữ pháp, đọc, thuật ngữ Y). Ghi bằng `nn1Best(trường, id, điểm)`.
+- `l[id]`: số lượt nghe đã xong (1–3) của hội thoại; từ 1 trở lên thì hiện script. `s[id]`: 1 khi đã luyện xong tình huống nói.
+- **Không đổi id đã phát hành.**
 - `nn1Home()` (thẻ trên Trang chủ) chỉ đọc `S.nn1`, không tạo khóa.
 
 ## Sổ lỗi và thống kê
@@ -56,8 +58,32 @@ S.nn1 = {plan:{0:true,…}, g:{'u1-ps':9}, r:{'u1-r1':4}, l:{'u1-l1':5}, s:{'u1-
 | `read` | `read` (Đọc hiểu) | `reading` |
 | `med` | `med` (Thuật ngữ Y) | `vocab` |
 | `listen` | không ghi | `listening` |
+| `pron` | `pron` | `pron` |
 
 Câu có chỗ trống `___` thì sổ lỗi ghi cả câu đã điền: câu sai → câu đúng. Lỗi chép chính tả ghi vào loại `vocab`.
+
+## Quy tắc soạn nội dung (bắt buộc cho mọi subagent)
+
+1. **Mọi câu trắc nghiệm đều phải có giải thích tiếng Việt** (phần tử thứ 4), áp dụng cho ngữ pháp, đọc, nghe, phát âm và thuật ngữ Y.
+   - Nói rõ vì sao đáp án đúng: nêu quy tắc, hoặc trích chỗ trong bài đọc, câu trong hội thoại.
+   - Câu khó (khoảng nửa sau của bài ngữ pháp, câu suy luận hay nghĩa của từ trong bài đọc, câu tách thành tố) thì nói thêm vì sao từng phương án nhiễu sai, ví dụ "Sai: goes never (sai vị trí never), never go (thiếu -es)".
+   - Gọi phương án bằng chính chữ của nó, **không gọi theo vị trí** (A, B, "phương án đầu", "câu 1"…), vì app xáo phương án.
+   - `tools/kiem-tra-nn1.mjs` báo LỖI khi giải thích trống hoặc quá ngắn (dưới 25 ký tự).
+2. **Câu hỏi đọc và nghe viết thành câu hỏi hoàn chỉnh như trong đề thi**, kết thúc bằng dấu `?`.
+   - Ví dụ: "What is the main idea of the text?", "How do people feel after walking in a park for twenty minutes?", "Which word is closest in meaning to relaxed in paragraph 4?".
+   - Không viết tắt kiểu "Main idea?", không bỏ lửng kiểu "Hepatitis means".
+   - Câu hỏi thuật ngữ Y cũng viết hoàn chỉnh. Phương án thì được phép là cụm ngắn.
+3. **Phát âm: IPA phải khớp đáp án.**
+   - Bài đếm âm tiết: số nguyên âm trong IPA (tính cả nguyên âm đôi) phải bằng số âm tiết của đáp án.
+   - Không chọn từ có âm tiết không nguyên âm (l, n ở cuối như hospital /ˈhɒspɪtl/, listen /ˈlɪsn/). Nếu buộc phải dùng thì thêm một câu giải thích vào `rule` và vào giải thích của câu đó.
+   - Mọi IPA theo giọng Anh-Anh, thống nhất với `data/tu-vung.js`.
+
+Thêm vào đó:
+- Mỗi câu chỉ có một đáp án đúng rõ ràng. Phương án nhiễu là lỗi thật người học hay mắc.
+- Đặt đáp án đúng rải đều ở các vị trí 0–3.
+- Không chép nguyên văn Life hay The Language of Medicine.
+- Trình độ A2–B1.
+- Chạy `node tools/kiem-tra-nn1.mjs` sau khi soạn: không được có LỖI.
 
 ## Định dạng dữ liệu
 
