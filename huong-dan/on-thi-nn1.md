@@ -37,13 +37,14 @@ Các đường dẫn này đã dùng trong `NN1_PLAN`, nên giao diện phải h
 `S.nn1` **không nằm trong `DEFAULTS`**. Hàm `nn1()` tạo khóa này khi người học mở trang NN1 hoặc làm bài, và bổ sung trường còn thiếu. `S.nn1` được lưu cùng `S` bằng `save()`.
 
 ```js
-S.nn1 = {plan:{0:true,…}, g:{'u1-ps':9}, r:{'u1-r1':4}, l:{'u1-l1':5}, s:{'u1-s1':1}, m:{'y1':5},
-         date:{mid:'2027-03-10', fin:'2027-05-20'}, cc:'9', gk:'6.5'}
+S.nn1 = {plan:{0:true,…}, g:{'u1-ps':9}, r:{'u1-r1':4}, l:{'u1-l1':2}, s:{'u1-s1':1, thu:3.75}, m:{'y1':5},
+         date:{mid:'2027-03-10', fin:'2027-05-20'}, cc:'9', gk:'6.5', sp:0.8}
 ```
 
 - `plan[i]`: đã học buổi i của `NN1_PLAN`. **Chỉ thêm buổi vào cuối mảng, không đổi thứ tự.**
 - `g`, `r`, `m`: điểm cao nhất theo id (ngữ pháp, đọc, thuật ngữ Y). Ghi bằng `nn1Best(trường, id, điểm)`.
-- `l[id]`: số lượt nghe đã xong (1–3) của hội thoại; từ 1 trở lên thì hiện script. `s[id]`: 1 khi đã luyện xong tình huống nói.
+- `l[id]`: số lượt nghe đã xong (1–3) của hội thoại; từ 1 trở lên thì hiện script. `s[id]`: 1 khi đã luyện xong tình huống nói. `s.thu`: điểm tự chấm trung bình (0–5) của lần thi nói thử gần nhất, là số chứ không phải 1, nên đừng đếm `s` như tập tình huống đã luyện.
+- `sp`: tốc độ nghe đã chọn ở tab Nghe (0.6, 0.8 hoặc 1; không có thì 0.8). `nn1()` không tạo trường này, `js/nn1-nghe.js` ghi khi người học chọn.
 - **Không đổi id đã phát hành.**
 - `nn1Home()` (thẻ trên Trang chủ) chỉ đọc `S.nn1`, không tạo khóa.
 
@@ -61,6 +62,11 @@ S.nn1 = {plan:{0:true,…}, g:{'u1-ps':9}, r:{'u1-r1':4}, l:{'u1-l1':5}, s:{'u1-
 | `pron` | `pron` | `pron` |
 
 Câu có chỗ trống `___` thì sổ lỗi ghi cả câu đã điền: câu sai → câu đúng. Lỗi chép chính tả ghi vào loại `vocab`.
+
+Ngoại lệ không qua `nn1Quiz`:
+- Tab Nghe: câu ý chính, chi tiết gọi `launch()` trực tiếp (vì phải ghi số lượt `l[id]`, không ghi điểm); chỉ ghi `stat('listening')`, không ghi sổ lỗi. Lượt 1, 2 xong khi làm hết bộ câu; lượt 3 xong khi đã Kiểm tra mọi câu chép chính tả (câu sai vẫn vào sổ lỗi `vocab`).
+- Bài phát âm theo Unit (`PRON.nn1`): ghi `stat('pron')`, câu sai `addMistake('pron', …)`, xong bài gọi `complete('pron')` (đánh dấu việc Phát âm hôm nay). Máy đọc câu đầu của item sau khi bỏ phần trong ngoặc `( )` (`nn1PronSay`), nên tình huống tiếng Việt đặt trong ngoặc chỉ để hiện.
+- Thẻ lật "Luyện tách thành tố" (tab Thuật ngữ Y) và bộ câu Từ vựng theo Unit (`grade(w, ok)`) cũng gọi `launch()` trực tiếp.
 
 ## Quy tắc soạn nội dung (bắt buộc cho mọi subagent)
 
@@ -139,7 +145,17 @@ const NN1_MED = {
 ### `NN1_PHRASES`, `NN1_MOCK`
 
 - `NN1_PHRASES`: `[nhóm, tiếng Anh, nghĩa]`. Các nhóm: Mở đầu, Đáp lời, Hỏi lại khi không nghe rõ, Giữ lượt và nối ý, Gợi ý và quyết định, Kết thúc.
-- `NN1_MOCK`: kịch bản thi nói thử 6 phút. Định dạng do việc C2 chốt và ghi lại vào đây.
+- `NN1_MOCK`: kịch bản thi nói thử 6 phút (`#/nn1/noi/thu`), máy đóng vai giám khảo và bạn cặp:
+
+```js
+const NN1_MOCK = [{id:'m1', t, vi, parts:[{t, vi, turns:[[ai, en, vi, gợi ý, mẫu mức 3, mẫu mức 5], …]}, …]}, …];
+```
+
+  - `ai`: `'g'` giám khảo, `'b'` bạn cặp.
+  - `gợi ý` và hai mẫu để `''` nghĩa là lượt chỉ nghe, người học không trả lời (lời dặn đề đầu Phần 2, câu kết bài).
+  - Mỗi kịch bản 3 phần: Phần 1 giám khảo hỏi về bản thân (4 lượt), Phần 2 đóng vai với bạn cặp (1 lượt dặn đề + 5 lượt), Phần 3 câu hỏi mở rộng (2 câu + câu kết).
+  - Hiện có `m1` Lối sống và thể thao (Unit 1–2), `m2` Giao thông và chuyện đã xảy ra (Unit 3–4), `m3` Môi trường và mua sắm (Unit 5). **Không đổi id đã phát hành**; thêm kịch bản vào cuối mảng.
+- Thi nói thử: đồng hồ 6:00 chỉ đếm, không tự phát tiếng; máy chỉ nói trong lượt bấm (yêu cầu của iPhone). Rời trang thì `clearInterval` và `speechSynthesis.cancel()`. Kết quả gồm bản ghi, bảng tự chấm 4 tiêu chí và nút tùy chọn nhờ gia sư AI chấm (`runAI` + `tutor()`, chưa có mã thì tự mở hộp nhập mã).
 
 ## Nút thi thử
 
