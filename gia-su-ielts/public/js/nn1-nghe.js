@@ -145,10 +145,11 @@ ACT['nn1-nghe-quiz'] = el=>{
 
 // ---- lượt 3: chép chính tả ----
 // Tách từ để so: ’ thành ', bỏ dấu câu, không phân biệt hoa thường.
-const nn1NgheKey = w=>w.replace(/[’‘`´]/g,"'").toLowerCase().replace(/[^a-z0-9']/g,'').replace(/^'+|'+$/g,'');
+// Gạch nối tách thành hai từ (first-year = first year); okay = OK.
+const nn1NgheKey = w=>{const k=w.replace(/[’‘`´]/g,"'").toLowerCase().replace(/[^a-z0-9']/g,'').replace(/^'+|'+$/g,''); return k==='okay'?'ok':k};
 function nn1NgheDiff(expected,typed){
-  const E=expected.split(/\s+/).map(w=>[w,nn1NgheKey(w)]).filter(x=>x[1]);
-  const T=typed.split(/\s+/).map(w=>[w,nn1NgheKey(w)]).filter(x=>x[1]);
+  const E=expected.split(/[\s\-–]+/).map(w=>[w,nn1NgheKey(w)]).filter(x=>x[1]);
+  const T=typed.split(/[\s\-–]+/).map(w=>[w,nn1NgheKey(w)]).filter(x=>x[1]);
   const n=E.length, m=T.length, d=Array.from({length:n+1},()=>new Array(m+1).fill(0));
   for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) d[i][j]=E[i][1]===T[j][1]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
   const out=[]; let i=0,j=0;

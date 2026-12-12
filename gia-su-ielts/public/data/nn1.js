@@ -43,7 +43,7 @@ const NN1_PLAN = [
    [['Ngữ pháp','#/nn1/ngu-phap/u2-ing'],['Đọc','#/nn1/doc/2'],['Nghe','#/nn1/nghe/2'],['Nói','#/nn1/noi/2']]],
   ['Medical 2 · Prefix','Tiền tố chỉ vị trí, số lượng, mức độ.',
    [['Thuật ngữ Y','#/nn1/y/y2']]],
-  ['Ôn thi nói giữa kỳ','Tình huống Unit 1–2, câu nối hội thoại, bài thi nói thử 6 phút.',
+  ['Ôn thi nói giữa kỳ','Tình huống Unit 1–2, câu nối hội thoại, bài thi nói thử 6 phút (chọn kịch bản 1: Unit 1–2; kịch bản 2, 3 để dành buổi 14).',
    [['Câu nối','#/nn1/noi/cau-noi'],['Thi nói thử','#/nn1/noi/thu']]],
   ['Unit 3 · Transport (1)','So sánh hơn và so sánh nhất. Từ vựng giao thông. Phát âm: câu hỏi lựa chọn.',
    [['Ngữ pháp','#/nn1/ngu-phap/u3-comp'],['Từ vựng','#/nn1/tu-vung/3'],['Phát âm','#/pron/nn1/3']]],
@@ -55,10 +55,10 @@ const NN1_PLAN = [
    [['Ngữ pháp','#/nn1/ngu-phap/u4-past'],['Từ vựng','#/nn1/tu-vung/4'],['Phát âm','#/pron/nn1/4']]],
   ['Unit 4 · Challenges (2)','Quá khứ đơn và quá khứ tiếp diễn. Đọc: thử thách trí não. Nghe: kể chuyện.',
    [['Ngữ pháp','#/nn1/ngu-phap/u4-pspc'],['Đọc','#/nn1/doc/4'],['Nghe','#/nn1/nghe/4'],['Nói','#/nn1/noi/4']]],
-  ['Unit 5 · The environment','Lượng từ, mạo từ. Đọc: môi trường. Nghe: đặt hàng online. Phát âm: ngữ điệu thân thiện.',
-   [['Lượng từ','#/nn1/ngu-phap/u5-quant'],['Mạo từ','#/nn1/ngu-phap/u5-art'],['Từ vựng','#/nn1/tu-vung/5'],['Đọc','#/nn1/doc/5'],['Nghe','#/nn1/nghe/5'],['Phát âm','#/pron/nn1/5'],['Nói','#/nn1/noi/5']]],
-  ['Medical 4 · Word building và ôn tập','Tách thành tố thuật ngữ. Ôn sổ lỗi, thi thử cuối kỳ trên Luyện đề HMTU.',
-   [['Thuật ngữ Y','#/nn1/y/y4'],['Sổ lỗi','#/progress/gram'],['Thi thử','#/nn1/thi-thu']]],
+  ['Unit 5 · The environment','Lượng từ, mạo từ. Từ vựng môi trường. Đọc: môi trường. Nghe: đặt hàng online.',
+   [['Lượng từ','#/nn1/ngu-phap/u5-quant'],['Mạo từ','#/nn1/ngu-phap/u5-art'],['Từ vựng','#/nn1/tu-vung/5'],['Đọc','#/nn1/doc/5'],['Nghe','#/nn1/nghe/5']]],
+  ['Medical 4, Unit 5 (nói) và ôn tập','Tách thành tố thuật ngữ. Phát âm, nói Unit 5, thi nói thử kịch bản 2–3. Ôn sổ lỗi, thi thử cuối kỳ trên Luyện đề HMTU.',
+   [['Thuật ngữ Y','#/nn1/y/y4'],['Phát âm','#/pron/nn1/5'],['Nói','#/nn1/noi/5'],['Thi nói thử','#/nn1/noi/thu'],['Sổ lỗi','#/progress/gram'],['Thi thử','#/nn1/thi-thu']]],
 ];
 
 // Câu nối hội thoại cho thi nói: [nhóm, tiếng Anh, nghĩa].
@@ -146,7 +146,7 @@ const NN1_MOCK = [
   ['b','That is true. What about the bus? It is the cheapest one.','Đúng vậy. Còn xe buýt thì sao? Đó là cách rẻ nhất.','Nêu một ưu điểm hoặc nhược điểm của xe buýt.',
    'The bus is cheap, but it is not comfortable.','The bus is the cheapest, but I think it\'s the least comfortable, and the road is very long. I don\'t want to take it for such a long trip.'],
   ['b','Last time I travelled by train, I lost my bag. What did you do when you had a problem on a trip?','Lần trước mình đi tàu thì bị mất túi. Bạn đã làm gì khi gặp sự cố trong một chuyến đi?','Kể ngắn một chuyện đã xảy ra (quá khứ đơn). Không nhớ thì tưởng tượng.',
-   'Once I missed the bus. I waited for one hour.','Once I missed the last bus home, so I called my brother. He came by motorbike and took me home. I was very tired, but it was OK.'],
+   'Once I missed the bus. I waited for one hour.','Oh no, did you? Once I missed the last bus home, so I called my brother. He came by motorbike and took me home. I was very tired, but it was OK.'],
   ['b','Well, I think I\'ll go by plane. Thanks for your advice!','À, mình nghĩ mình sẽ đi máy bay. Cảm ơn lời khuyên của bạn!','Đồng ý và chúc bạn đi vui.',
    'Good idea. Have a nice trip!','That sounds like a good plan. Book your ticket early and have a great trip. Send me a photo!']]},
  {t:'Phần 3 · Câu hỏi mở rộng', vi:'Giám khảo hỏi thêm về giao thông.', turns:[
@@ -159,7 +159,7 @@ const NN1_MOCK = [
  parts:[
  {t:'Phần 1 · Hỏi về bạn', vi:'Giám khảo hỏi về gia đình, mua sắm và môi trường.', turns:[
   ['g','Good afternoon. Can you tell me about your family?','Chào bạn. Bạn kể về gia đình mình được không?','Nói có mấy người và nghề của một người.',
-   'I have four people in my family. My father is a teacher.','There are four people in my family: my parents, my younger brother and me. My father is a teacher and my mother works in a bank.'],
+   'There are four people in my family. My father is a teacher.','There are four people in my family: my parents, my younger brother and me. My father is a teacher and my mother works in a bank.'],
   ['g','What do you do to help the environment?','Bạn làm gì để giúp bảo vệ môi trường?','Kể 1–2 việc: I recycle…, I don\'t use…',
    'I recycle paper. I do not use plastic bags.','I try to recycle paper and bottles, and I take my own bag when I go shopping. I don\'t use plastic bags because they are bad for the environment.'],
   ['g','Do you like shopping online? Why?','Bạn có thích mua sắm online không? Vì sao?','Trả lời có hoặc không, rồi nói vì sao.',

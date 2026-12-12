@@ -65,6 +65,7 @@ Câu có chỗ trống `___` thì sổ lỗi ghi cả câu đã điền: câu sa
 
 Ngoại lệ không qua `nn1Quiz`:
 - Tab Nghe: câu ý chính, chi tiết gọi `launch()` trực tiếp (vì phải ghi số lượt `l[id]`, không ghi điểm); chỉ ghi `stat('listening')`, không ghi sổ lỗi. Lượt 1, 2 xong khi làm hết bộ câu; lượt 3 xong khi đã Kiểm tra mọi câu chép chính tả (câu sai vẫn vào sổ lỗi `vocab`).
+- Chép chính tả so từng từ: bỏ dấu câu, không phân biệt hoa thường, gạch nối tách thành hai từ (first-year = first year), okay = OK; dấu nháy phải gõ đúng (I'm, không phải Im). Vì vậy trong lời hội thoại **số viết bằng chữ** (fifteen, Room twelve), tên riêng viết thống nhất với bản dịch (Sa Pa).
 - Bài phát âm theo Unit (`PRON.nn1`): ghi `stat('pron')`, câu sai `addMistake('pron', …)`, xong bài gọi `complete('pron')` (đánh dấu việc Phát âm hôm nay). Máy đọc câu đầu của item sau khi bỏ phần trong ngoặc `( )` (`nn1PronSay`), nên tình huống tiếng Việt đặt trong ngoặc chỉ để hiện.
 - Thẻ lật "Luyện tách thành tố" (tab Thuật ngữ Y) và bộ câu Từ vựng theo Unit (`grade(w, ok)`) cũng gọi `launch()` trực tiếp.
 
@@ -144,7 +145,7 @@ const NN1_MED = {
 
 ### `NN1_PHRASES`, `NN1_MOCK`
 
-- `NN1_PHRASES`: `[nhóm, tiếng Anh, nghĩa]`. Các nhóm: Mở đầu, Đáp lời, Hỏi lại khi không nghe rõ, Giữ lượt và nối ý, Gợi ý và quyết định, Kết thúc.
+- `NN1_PHRASES`: `[nhóm, tiếng Anh, nghĩa]`. Các nhóm (viết đúng như trong dữ liệu): `Mở đầu`, `Đáp lời`, `Hỏi lại khi không nghe rõ`, `Giữ lượt, nối ý`, `Gợi ý, quyết định`, `Kết thúc`.
 - `NN1_MOCK`: kịch bản thi nói thử 6 phút (`#/nn1/noi/thu`), máy đóng vai giám khảo và bạn cặp:
 
 ```js
@@ -156,6 +157,7 @@ const NN1_MOCK = [{id:'m1', t, vi, parts:[{t, vi, turns:[[ai, en, vi, gợi ý, 
   - Mỗi kịch bản 3 phần: Phần 1 giám khảo hỏi về bản thân (4 lượt), Phần 2 đóng vai với bạn cặp (1 lượt dặn đề + 5 lượt), Phần 3 câu hỏi mở rộng (2 câu + câu kết).
   - Hiện có `m1` Lối sống và thể thao (Unit 1–2), `m2` Giao thông và chuyện đã xảy ra (Unit 3–4), `m3` Môi trường và mua sắm (Unit 5). **Không đổi id đã phát hành**; thêm kịch bản vào cuối mảng.
 - Thi nói thử: đồng hồ 6:00 chỉ đếm, không tự phát tiếng; máy chỉ nói trong lượt bấm (yêu cầu của iPhone). Rời trang thì `clearInterval` và `speechSynthesis.cancel()`. Kết quả gồm bản ghi, bảng tự chấm 4 tiêu chí và nút tùy chọn nhờ gia sư AI chấm (`runAI` + `tutor()`, chưa có mã thì tự mở hộp nhập mã).
+- Micro đang nghe (`MIC` của `loi.js`) thì các nút chuyển lượt (Lượt tiếp, Xong lượt, Kết thúc) không chạy mà nhắc bấm lại nút Nói (`nn1NoiMicBusy`), để câu máy nói tiếp không cắt micro.
 
 ## Nút thi thử
 
