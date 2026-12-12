@@ -36,5 +36,6 @@
 | Gia sư AI, `/api/ai`, chạy thử bằng wrangler | `huong-dan/cau-truc.md` (mục Gia sư AI), `gia-su-ielts/public/_worker.js` |
 | Mã truy cập, `/api/ma`, trang `/quan-tri/`, KV `DEVICES`, hạn mức KV | `huong-dan/ma-truy-cap.md` |
 | Lưu trữ, tiến độ, cài đặt mặc định | `gia-su-ielts/public/js/loi.js` (mục `lưu trữ`, `KEY`, `DEFAULTS`) |
+| Trang Ôn thi NN1 (`#/nn1`), `data/nn1*.js`, `js/nn1*.js`, `S.nn1` | `huong-dan/on-thi-nn1.md` |
 | Kiểm tra sau khi sửa | `tools/kiem-tra-tach.mjs`, `tools/thu-ma-truy-cap.mjs` (khi sửa `_worker.js`) |
 | Deploy, Cloudflare, binding/secret, kiểm tra sau deploy | `huong-dan/deploy.md` |

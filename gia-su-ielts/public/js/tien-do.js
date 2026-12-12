@@ -17,7 +17,7 @@ PAGES.progress = a=>{
     <div class="tile"><span class="ic">⏱</span><b style="font-size:28px">${week}</b><span class="small muted">phút trong 7 ngày (mục tiêu ${DAILY_GOAL*7})</span></div>
   </div>
   <div class="grid g2">
-    <div class="card"><h3>Độ chính xác theo kỹ năng</h3>${Object.entries(SKILLS).map(([k,l])=>{const s=S.stats[k]; const p=s&&s.t?Math.round(s.c/s.t*100):0; return hbar(l,p,s&&s.t?p+'%':'—')}).join('')}<p class="small muted" style="margin-bottom:0">— = chưa có bài làm. Ngữ pháp, Viết, Nói, Nghe, Đọc mở ở giai đoạn sau.</p></div>
+    <div class="card"><h3>Độ chính xác theo kỹ năng</h3>${Object.entries(SKILLS).map(([k,l])=>{const s=S.stats[k]; const p=s&&s.t?Math.round(s.c/s.t*100):0; return hbar(l,p,s&&s.t?p+'%':'—')}).join('')}<p class="small muted" style="margin-bottom:0">— = chưa có bài làm. Ngữ pháp, Đọc, Nghe, Nói luyện ở trang Ôn thi NN1; Viết mở ở giai đoạn sau.</p></div>
     <div class="card"><h3>Từ đã thuộc theo cấp</h3>${LIST_LEVELS.map(l=>{const tot=WORDS.filter(w=>w.lv===l).length, n=learnedCount(l); return hbar(l,tot?n/tot*100:0,`${n}/${tot}`)}).join('')}<p class="small muted" style="margin-bottom:0">"Đã thuộc" = trả lời đúng liên tiếp đến mốc ôn 4 ngày.</p></div>
   </div>
   <div class="card"><div class="row between"><h3>Phút học 7 ngày qua</h3><span class="small muted">Mục tiêu ${DAILY_GOAL} phút/ngày</span></div>

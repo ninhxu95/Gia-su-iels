@@ -3,7 +3,7 @@
 /* =====================================================================
    PHÁT ÂM
    ===================================================================== */
-const PRON_TABS = [['path','Lộ trình 10 bài'],['ipa','Bảng IPA đầy đủ'],['pairs','Cặp âm'],['endings','Âm cuối & -s/-ed'],['stress','Trọng âm & ngữ điệu'],['quiz','Nghe đoán âm']];
+const PRON_TABS = [['path','Lộ trình 10 bài'],['ipa','Bảng IPA đầy đủ'],['pairs','Cặp âm'],['endings','Âm cuối & -s/-ed'],['stress','Trọng âm & ngữ điệu'],['quiz','Nghe đoán âm'],['nn1','Theo Unit (NN1)']];
 const PRON = {};
 PAGES.pron = a=>{const t=PRON[a[0]]?a[0]:'path'; return tabs('pron',PRON_TABS,t)+PRON[t](a.slice(1))};
 const wordBtns = list=>list.split(' ').map(w=>`<button class="btn ghost sm en" data-act="say" data-t="${w}">${w}</button>`).join(' ');
