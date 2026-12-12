@@ -9,6 +9,7 @@ huong-dan/
   du-lieu.md                định dạng dữ liệu, cách thêm từ / bài mới
   ma-truy-cap.md            mã truy cập gia sư AI, trang /quan-tri/, KV, hạn mức
   deploy.md                 deploy Cloudflare, kiểm tra sau deploy, binding/secret
+  on-thi-nn1.md             trang Ôn thi NN1: đề cương, file, định dạng dữ liệu, tiến độ S.nn1
   de-xuat-cham-phat-am.md   đề xuất chấm phát âm thật (so dịch vụ, chi phí, việc cần làm); chưa làm
 tools/
   kiem-tra-tach.mjs         script kiểm tra (xem mục Kiểm tra)
@@ -25,6 +26,9 @@ gia-su-ielts/
       phat-am.js            IPA_CHART, MINIMAL_PAIRS, ENDING_WORDS, FINAL_SOUNDS,
                             STRESS_WORDS, LINKING, INTONATION, PRON_LESSONS
       nhap-mon.js           ALPHABET, SPELL_WORDS, SENTENCE_FRAMES, PLACEMENT, GLOSSARY
+      nn1.js                Ôn thi NN1: NN1_EXAM_URL/NAME, NN1_UNITS, NN1_U, NN1_PLAN, NN1_PHRASES, NN1_MOCK
+      nn1-u1.js … nn1-u5.js NN1_U[n]: ngữ pháp, đọc, nghe, phát âm, nói của từng Unit
+      nn1-y.js              NN1_MED: thuật ngữ Y
     js/
       loi.js                lõi: hằng số (LEVELS, ROADMAP, TASKS, ROTATION…), lưu trữ (KEY,
                             DEFAULTS, S), giọng đọc, micro, gia sư AI, giao diện chung (ICON,
@@ -36,6 +40,9 @@ gia-su-ielts/
       tien-do.js            PAGES.progress, sổ lỗi
       tai-lieu.js           PAGES.docs
       cai-dat.js            PAGES.settings, maCard (ô nhập mã truy cập gia sư AI)
+      nn1.js                PAGES.nn1 (Ôn thi NN1), tiến độ S.nn1, nút thi thử, nn1Home, nn1Quiz
+      nn1-nghe.js           NN1_TAB.nghe, PRON.nn1 (Phát âm theo Unit)
+      nn1-noi.js            NN1_TAB.noi (tình huống, câu nối, thi nói thử)
       khoi-dong.js          vẽ giao diện lần đầu, kiểm tra AI, hướng dẫn lần đầu, register('/sw.js')
     sw.js                   service worker (cache để chạy offline)
     _worker.js              Cloudflare Pages: /api/ai, mã truy cập (/api/ma), trang /quan-tri/,
@@ -50,7 +57,7 @@ Deploy, cài đặt Cloudflare, binding/secret, kiểm tra sau deploy: xem `huon
 
 ## Thứ tự nạp script (bắt buộc)
 
-`index.html` nạp 13 file bằng `<script src>` thường (**không** `type="module"`), theo đúng thứ tự:
+`index.html` nạp 23 file bằng `<script src>` thường (**không** `type="module"`), theo đúng thứ tự:
 
 | # | File | Cần có trước |
 |---|---|---|
@@ -58,15 +65,25 @@ Deploy, cài đặt Cloudflare, binding/secret, kiểm tra sau deploy: xem `huon
 | 2 | `/data/chi-tiet-tu.js` | — |
 | 3 | `/data/phat-am.js` | — |
 | 4 | `/data/nhap-mon.js` | — |
-| 5 | `/js/loi.js` | `WORD_LISTS`, `WORD_DETAILS` (dựng `WORDS`, `DMAP` ngay khi nạp) |
-| 6 | `/js/trang-chu.js` | `PAGES` (loi.js) |
-| 7 | `/js/phat-am.js` | `PAGES`, `ACT`, `IPA_CHART` (dựng `IPA_FLAT` ngay khi nạp) |
-| 8 | `/js/tu-vung.js` | `PAGES`, `ACT` |
-| 9 | `/js/nhap-mon.js` | `PAGES`, `ACT`, `WORDS` (dựng `PRE_WORDS` ngay khi nạp) |
-| 10 | `/js/tien-do.js` | `PAGES`, `ACT` |
-| 11 | `/js/tai-lieu.js` | `PAGES` |
-| 12 | `/js/cai-dat.js` | `PAGES`, `ACT` |
-| 13 | `/js/khoi-dong.js` | **tất cả** — phải nạp cuối cùng |
+| 5 | `/data/nn1.js` | — |
+| 6 | `/data/nn1-u1.js` | `NN1_U` (data/nn1.js) |
+| 7 | `/data/nn1-u2.js` | `NN1_U` |
+| 8 | `/data/nn1-u3.js` | `NN1_U` |
+| 9 | `/data/nn1-u4.js` | `NN1_U` |
+| 10 | `/data/nn1-u5.js` | `NN1_U` |
+| 11 | `/data/nn1-y.js` | — |
+| 12 | `/js/loi.js` | `WORD_LISTS`, `WORD_DETAILS` (dựng `WORDS`, `DMAP` ngay khi nạp) |
+| 13 | `/js/trang-chu.js` | `PAGES` (loi.js) |
+| 14 | `/js/phat-am.js` | `PAGES`, `ACT`, `IPA_CHART` (dựng `IPA_FLAT` ngay khi nạp) |
+| 15 | `/js/tu-vung.js` | `PAGES`, `ACT` |
+| 16 | `/js/nhap-mon.js` | `PAGES`, `ACT`, `WORDS` (dựng `PRE_WORDS` ngay khi nạp) |
+| 17 | `/js/tien-do.js` | `PAGES`, `ACT` |
+| 18 | `/js/tai-lieu.js` | `PAGES` |
+| 19 | `/js/cai-dat.js` | `PAGES`, `ACT` |
+| 20 | `/js/nn1.js` | `PAGES`, `ACT` |
+| 21 | `/js/nn1-nghe.js` | `NN1_TAB` (nn1.js), `PRON` (phat-am.js) |
+| 22 | `/js/nn1-noi.js` | `NN1_TAB` (nn1.js) |
+| 23 | `/js/khoi-dong.js` | **tất cả** — phải nạp cuối cùng |
 
 Vì sao chạy được khi tách thành nhiều file:
 
@@ -78,6 +95,8 @@ Vì sao chạy được khi tách thành nhiều file:
 
 - `starterCard()` khai báo ở `nhap-mon.js` nhưng được `trang-chu.js` (nạp trước) gọi bên trong `PAGES.home`, tức là lúc vẽ trang chứ không phải lúc nạp, nên vẫn chạy đúng.
 - `ACT.lv` nằm ở `tu-vung.js` (vì nó đặt bộ lọc `VL` của Danh sách từ) nhưng được gọi từ các nút "Từ vựng →" trong bảng lộ trình ở trang **Tài liệu** (`tai-lieu.js`).
+- `nn1Home()` khai báo ở `nn1.js` nhưng được `PAGES.home` (`trang-chu.js`) gọi lúc vẽ trang.
+- `nn1-nghe.js` gán `PRON.nn1` lúc nạp (tab "Theo Unit (NN1)" có trong `PRON_TABS` của `phat-am.js`).
 - `loi.js` không dùng tên nào của các file trang.
 - Các nút trong giao diện gọi hàm qua `data-act="tên"` → `ACT['tên']`. Hành động dùng chung nằm ở `loi.js`, hành động riêng của trang nằm ở file trang đó.
 
@@ -91,7 +110,7 @@ Vì sao chạy được khi tách thành nhiều file:
 
 ## Service worker (`public/sw.js`)
 
-- `CACHE` (hiện là `gia-su-ielts-v9`): khi activate, xóa mọi cache có tên khác.
+- `CACHE` (hiện là `gia-su-ielts-v10`): khi activate, xóa mọi cache có tên khác.
 - `SHELL`: các file lưu sẵn lúc cài, đường dẫn tuyệt đối. Phải khớp các `<link>`/`<script src>` trong `index.html` cộng `/`, `/index.html`.
 - Trang chính (navigate): ưu tiên mạng nhưng **chờ tối đa 3 giây**. Quá 3 giây hoặc mất mạng thì trả `/index.html` đã lưu; fetch vẫn chạy tiếp ở nền (`e.waitUntil`) để cập nhật bản lưu. Chưa có bản lưu (lần đầu mở) thì tiếp tục chờ mạng. **Chỉ lưu vào `/index.html` khi đường dẫn là `/` hoặc `/index.html`** và tải thành công.
 - File khác cùng nguồn (css, js, icon, data…): **có bản lưu thì trả ngay**, đồng thời tải bản mới ở nền và cập nhật bản lưu khi `res.ok` (`e.waitUntil`). Chưa có bản lưu thì lấy từ mạng. Nhờ vậy mạng yếu app vẫn mở nhanh.

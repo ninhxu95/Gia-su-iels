@@ -12,6 +12,7 @@ PAGES.home = ()=>{
     : k.k==='pron'?(nextLesson()==null?'Bài nghe đoán âm':`Bài ${nextLesson()+1}: ${PRON_LESSONS[nextLesson()].t}`)
     : k.k==='rot'?'Xoay vòng mỗi ngày, mở dần theo trình độ' : k.d||'';
   return `<div class="stack">
+  ${nn1Home()}
   ${s.level==='Pre-A1'?starterCard():''}
   <section class="card hero">
     <div class="row between" style="align-items:flex-start;gap:18px">
@@ -43,6 +44,7 @@ PAGES.home = ()=>{
 
 PAGES.practice = ()=>{
   const open=[
+    ['🩺','Ôn thi NN1','Lộ trình 14 buổi, luyện theo Unit, thi thử','#/nn1'],
     ['🌱','Nhập môn','Chữ cái, đánh vần, những từ đầu tiên','#/start'],
     ['👄','Lộ trình phát âm','10 bài từ dễ đến khó',pronGo()],
     ['🔊','Nghe đoán âm','Phân biệt ship/sheep, think/sink…','#/pron/quiz'],

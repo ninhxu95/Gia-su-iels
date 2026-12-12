@@ -82,6 +82,10 @@ Mỗi dòng là một mảng 6 phần tử: **`[từ, câu ví dụ, nghĩa câu
 | `PLACEMENT` | `[cấp, mô tả]` cho bài xếp trình độ lúc mở app lần đầu. `cấp` phải có trong `LEVELS` (`js/loi.js`). |
 | `GLOSSARY` | `[thuật ngữ, giải thích]`, hiện ở trang Tài liệu. |
 
+## Ôn thi NN1: `data/nn1*.js`
+
+Định dạng `NN1_UNITS`, `NN1_PLAN`, `NN1_U[n]`, `NN1_MED`, `NN1_PHRASES`: xem `huong-dan/on-thi-nn1.md`. Mẫu đầy đủ ở `data/nn1-u1.js`.
+
 ## Cấu hình nằm trong `js/loi.js` (không phải `data/`)
 
 Các hằng này ít khi đổi. Sửa thì đọc kỹ trước: `LEVELS`, `ROADMAP` (lộ trình CEFR → IELTS), `INTERVALS` (lịch ôn 1, 2, 4, 7, 15, 30 ngày), `LEARNED_AT`, `DAILY_GOAL`, `SKILLS`, `MISTAKE_TYPES`, `TASKS` (việc hôm nay), `ROTATION` (kỹ năng xoay vòng). **Không đổi `KEY` (`giaSuIELTS.v1`) và cấu trúc `DEFAULTS`.**

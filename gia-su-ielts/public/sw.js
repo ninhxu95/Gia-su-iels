@@ -1,6 +1,6 @@
 // Service worker: mở được khi mất mạng; riêng /api/ và /quan-tri/ luôn đi qua mạng, không lưu cache.
 // Thêm, đổi tên hay xóa file trong public/ thì cập nhật SHELL và tăng số phiên bản CACHE.
-const CACHE = 'gia-su-ielts-v9';
+const CACHE = 'gia-su-ielts-v10';
 const SHELL = [
   '/',
   '/index.html',
@@ -9,6 +9,13 @@ const SHELL = [
   '/data/chi-tiet-tu.js',
   '/data/phat-am.js',
   '/data/nhap-mon.js',
+  '/data/nn1.js',
+  '/data/nn1-u1.js',
+  '/data/nn1-u2.js',
+  '/data/nn1-u3.js',
+  '/data/nn1-u4.js',
+  '/data/nn1-u5.js',
+  '/data/nn1-y.js',
   '/js/loi.js',
   '/js/trang-chu.js',
   '/js/phat-am.js',
@@ -17,6 +24,9 @@ const SHELL = [
   '/js/tien-do.js',
   '/js/tai-lieu.js',
   '/js/cai-dat.js',
+  '/js/nn1.js',
+  '/js/nn1-nghe.js',
+  '/js/nn1-noi.js',
   '/js/khoi-dong.js',
   '/manifest.webmanifest',
   '/icon.svg',

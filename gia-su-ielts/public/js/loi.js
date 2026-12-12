@@ -16,7 +16,7 @@ const INTERVALS = [1,2,4,7,15,30];
 const LEARNED_AT = 3; // "đã thuộc" khi đã qua mốc ôn 4 ngày
 const DAILY_GOAL = 30;
 const SKILLS = {pron:'Phát âm',vocab:'Từ vựng',sentence:'Đặt câu',grammar:'Ngữ pháp',writing:'Viết',speaking:'Nói',listening:'Nghe',reading:'Đọc'};
-const MISTAKE_TYPES = {pron:'Phát âm',vocab:'Từ vựng / chính tả',gram:'Ngữ pháp'};
+const MISTAKE_TYPES = {pron:'Phát âm',vocab:'Từ vựng / chính tả',gram:'Ngữ pháp',read:'Đọc hiểu',med:'Thuật ngữ Y'};
 const TASKS = [
   {k:'pron',min:5,t:'Luyện phát âm',d:'Bài tiếp theo trong lộ trình'},
   {k:'review',min:7,t:'Ôn từ đến hạn',go:'#/vocab/review'},
@@ -397,6 +397,7 @@ const ICON = {
   moon:sv('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
   sun:sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   check:sv('<path d="M5 12l5 5L20 7"/>'),
+  nn1:sv('<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>'),
   start:sv('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.3 6L12 16.4 6.6 19.4l1.3-6L3.4 9.3l6-.7z"/>'),
 };
 const sayBtn = (t,rate)=>`<button class="say" data-act="say" data-t="${esc(t)}"${rate?` data-rate="${rate}"`:''} aria-label="Nghe">${ICON.sound}</button>`;
@@ -412,8 +413,8 @@ function openModal(html){$('#modal').innerHTML=`<div class="modal" data-act="clo
 function closeModal(){$('#modal').innerHTML=''}
 
 const NAV = [['home','Trang chủ'],['pron','Phát âm'],['vocab','Từ vựng'],['practice','Luyện'],['progress','Tiến độ']];
-const EXTRA = [['start','Nhập môn'],['docs','Tài liệu'],['settings','Cài đặt']];
-const TITLES = {start:'Nhập môn',home:'Trang chủ',pron:'Phát âm',vocab:'Từ vựng',practice:'Luyện tập',progress:'Tiến độ',docs:'Tài liệu',settings:'Cài đặt'};
+const EXTRA = [['nn1','Ôn thi NN1'],['start','Nhập môn'],['docs','Tài liệu'],['settings','Cài đặt']];
+const TITLES = {nn1:'Ôn thi NN1',start:'Nhập môn',home:'Trang chủ',pron:'Phát âm',vocab:'Từ vựng',practice:'Luyện tập',progress:'Tiến độ',docs:'Tài liệu',settings:'Cài đặt'};
 function renderNav(){
   const link=([k,t])=>`<a href="#/${k}" data-nav="${k}">${ICON[k]}<span>${t}</span></a>`;
   $('#side').innerHTML=`<div class="brand"><img src="/icon.svg" alt=""><div><b>Gia sư IELTS</b><span>Từ con số 0 đến band mục tiêu</span></div></div>${NAV.map(link).join('')}<div class="grow"></div>${EXTRA.map(link).join('')}`;
@@ -526,6 +527,7 @@ ACT.check = b=>{
 
 // ---------- bộ máy câu hỏi dùng chung ----------
 // item: {q, opts[], ans, say?, auto?, explain?, sayAfter?} hoặc thẻ lật {flip:true, q, back, ans:1}
+// onAnswer(item, ok, j): j là chỉ số phương án người học bấm.
 let Q = null;
 function launch(make){
   const c=make();
@@ -565,7 +567,7 @@ ACT['q-ans'] = el=>{
   if(Q.picked!=null && !it.flip) return;
   const ok=+el.dataset.j===it.ans;
   if(ok) Q.score++;
-  Q.onAnswer&&Q.onAnswer(it,ok);
+  Q.onAnswer&&Q.onAnswer(it,ok,+el.dataset.j);
   if(it.flip){Q.i++; Q.flipped=false; renderQuiz(); return}
   Q.picked=+el.dataset.j;
   if(it.sayAfter) speak(it.sayAfter);
