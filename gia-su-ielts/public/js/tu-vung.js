@@ -76,11 +76,10 @@ Trả về JSON: {"ipa":"IPA Anh-Anh trong dấu /","ex":"câu ví dụ","exVi":
 const REVIEW_MODES = [['mix','Trộn'],['wm','Từ → nghĩa'],['mw','Nghĩa → từ'],['lw','Nghe → chọn từ']];
 VOCAB.review = a=>{
   const mode=REVIEW_MODES.some(m=>m[0]===a[0])?a[0]:'mix', due=dueWords(), known=WORDS.filter(w=>S.words[w.w]);
-  if(!due.length) later(()=>complete('review'));
   return `<div class="card">
     <div class="row between" style="align-items:flex-start"><div><h3>Ôn tập giãn cách</h3><p class="muted small" style="margin:4px 0 0">Lịch ôn: 1 → 2 → 4 → 7 → 15 → 30 ngày. Trả lời sai thì từ quay lại ôn từ đầu.</p></div><span class="tag gold">${due.length} từ đến hạn</span></div>
     <nav class="tabs" style="margin:14px 0 10px">${REVIEW_MODES.map(([k,t])=>`<a href="#/vocab/review/${k}" class="${k===mode?'on':''}">${t}</a>`).join('')}</nav>
-    <div class="row">${due.length?`<button class="btn pri" data-act="review" data-mode="${mode}">Ôn ${Math.min(due.length,20)} từ đến hạn</button>`:'<span class="muted">🎉 Không có từ đến hạn hôm nay.</span>'}
+    <div class="row">${due.length?`<button class="btn pri" data-act="review" data-mode="${mode}">Ôn ${Math.min(due.length,20)} từ đến hạn</button>`:`<span class="muted">${today().done.review?'🎉 Đã ôn hết từ đến hạn hôm nay.':'Hôm nay không cần ôn.'}</span>`}
     ${known.length?`<button class="btn ghost" data-act="review" data-mode="${mode}" data-extra="1">Ôn thêm ${Math.min(known.length,10)} từ đã học</button>`:'<a class="btn ghost" href="#/vocab/new">Học 5 từ mới</a>'}</div>
   </div>${quizCard()}`;
 };

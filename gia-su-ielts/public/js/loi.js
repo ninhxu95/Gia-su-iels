@@ -20,7 +20,7 @@ const SKILLS = {pron:'Phát âm',vocab:'Từ vựng',sentence:'Đặt câu',gram
 const MISTAKE_TYPES = {pron:'Phát âm',vocab:'Từ vựng / chính tả',gram:'Ngữ pháp',read:'Đọc hiểu',med:'Thuật ngữ Y'};
 const TASKS = [
   {k:'pron',min:5,t:'Luyện phát âm'},
-  {k:'review',min:7,t:'Ôn từ đến hạn',go:'#/vocab/review'},
+  {k:'review',min:7,t:'Ôn từ đến hạn',go:'#/vocab/review',get tuyChon(){return !today().done.review&&!dueWords().length}}, // không có từ đến hạn thì không tính vào số việc phải xong
   {k:'new',min:6,t:'5 từ mới',d:'Học theo chủ đề, nghe và kiểm tra',go:'#/vocab/new'},
   {k:'sent',min:5,t:'Đặt 2 câu cho gia sư sửa',go:'#/vocab/sentence',tuyChon:true}, // cần mã gia sư AI: không tính vào số việc phải xong
   {k:'rot',min:8,t:'Kỹ năng hôm nay'},
