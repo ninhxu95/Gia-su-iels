@@ -26,6 +26,8 @@ function nn1NoiRow(s){
     <div style="flex:1;min-width:0"><b>${esc(s.t)}</b> ${done?'<span class="tag ok">✓ Đã luyện</span>':''}<div class="small muted vi" style="margin-top:2px">${esc(s.vi)}</div></div>
     <a class="btn sm" href="#/${HP.id}/noi/${esc(s.id)}">Luyện</a></div>`;
 }
+// Câu mẫu mức 3 và mức 5 của một lượt, có nút nghe.
+const nn1NoiMau = (m3,m5)=>[['Mức 3',m3],['Mức 5',m5]].map(([l,x])=>`<div class="soft" style="margin-top:12px"><div class="row between"><b>${l}</b><span class="row" style="gap:6px">${sayBtn(x)}${slowBtn(x)}</span></div><div class="en" style="margin-top:6px">${esc(x)}</div></div>`).join('');
 // Bỏ dấu nháy kép trong chữ người học trước khi đưa vào lời nhắc gửi gia sư AI.
 const nn1NoiQ = t=>String(t).replace(/"/g,'\'').replace(/\s+/g,' ').trim();
 
@@ -110,7 +112,7 @@ function nn1NoiSit(s,u){
     <div class="field" style="margin-top:12px"><label for="noi-sa">Câu trả lời của bạn (nói hoặc gõ)</label><textarea id="noi-sa" placeholder="Bấm Nói rồi trả lời bằng tiếng Anh, hoặc gõ vào đây…" autocapitalize="sentences">${esc(st.ans[st.i]||'')}</textarea></div>
     <div class="row" style="margin-top:10px">${micBtn('noi-sa')}<button class="btn ghost" data-act="nn1-noi-rev">${st.rev?'Ẩn mẫu':'Xem mẫu mức 3 / mức 5'}</button><button class="btn ghost" data-act="nn1-noi-ai">Nhờ gia sư AI nhận xét</button></div>
     <div id="noi-sai" class="aibox" role="status"></div>
-    ${st.rev?[['Mức 3',t[3]],['Mức 5',t[4]]].map(([l,x])=>`<div class="soft" style="margin-top:12px"><div class="row between"><b>${l}</b><span class="row" style="gap:6px">${sayBtn(x)}${slowBtn(x)}</span></div><div class="en" style="margin-top:6px">${esc(x)}</div></div>`).join(''):''}
+    ${st.rev?nn1NoiMau(t[3],t[4]):''}
     <div class="row" style="margin-top:16px"><button class="btn pri" data-act="nn1-noi-next">${st.i+1<T.length?'Lượt tiếp →':'Xong tình huống ✓'}</button></div>
   </div></div>`;
 }
@@ -262,7 +264,7 @@ function nn1NoiGhi(){
   const E=NOI_EX, t=E.turns[E.idx], ta=$('#noi-ans');
   E.log.push({who:t.who,en:t.en});
   for(;E.ask>0;E.ask--) E.log.push({who:'me',en:'Sorry, could you say that again?'});
-  if(t.hint) E.log.push({who:'me',en:(ta?ta.value:E.buf||'').trim()});
+  if(t.hint) E.log.push({who:'me',en:(ta?ta.value:E.buf||'').trim(),t}); // t: để hiện câu mẫu của lượt ở màn hình kết quả
   E.buf='';
 }
 // Xong lượt: ghi câu của người học, máy nói lượt sau (gọi speak trực tiếp trong lượt bấm).
@@ -291,7 +293,7 @@ function nn1NoiFinish(){
 function nn1NoiDoneHtml(){
   const E=NOI_EX, m=HP.MOCK[E.k];
   const lines=E.log.map(x=>x.who==='me'
-    ?`<div class="en" style="padding:6px 0 6px 14px;border-left:3px solid var(--p)"><span class="small muted">Bạn:</span> ${x.en?esc(x.en):'<span class="muted">(chưa nghe được gì)</span>'}</div>`
+    ?`<div class="en" style="padding:6px 0 6px 14px;border-left:3px solid var(--p)"><span class="small muted">Bạn:</span> ${x.en?esc(x.en):'<span class="muted">(chưa nghe được gì)</span>'}${x.t?`<details style="font-family:var(--vi)"><summary class="small" style="padding:12px 0;cursor:pointer;color:var(--pd)">Xem câu mẫu</summary>${nn1NoiMau(x.t.m3,x.t.m5)}</details>`:''}</div>`
     :`<div class="en" style="padding:6px 0"><span class="small muted">${NOI_WHO[x.who]}:</span> ${esc(x.en)}</div>`).join('');
   return `<div class="card"><h3>Bản ghi bài thi: ${esc(m.t)}</h3>
     <p class="small muted" style="margin:4px 0 8px">Chữ của bạn là chữ máy nghe được, có thể sai vài chữ. Máy không chấm được phát âm, nên phần Pronunciation bạn tự nghe lại mình nói.</p>${lines}</div>
