@@ -599,7 +599,7 @@ ACT['ma-thoat-ok'] = async()=>{
   closeModal(); toast('Đã bỏ mã trên máy này.'); checkAI();
 };
 ACT.mic = b=>listen(b,alts=>{
-  const el=document.getElementById(b.dataset.target);
+  const id=b.dataset.target, el=document.getElementById(id)||b.getRootNode().querySelector('#'+id); // rời trang khi micro đang nghe: điền vào ô cũ, oninput của ô vẫn giữ lại chữ
   el.value=(el.value.trim()?el.value.trim()+' ':'')+alts[0]; el.dispatchEvent(new Event('input'));
 },'Micro chưa nghe được. Bạn gõ câu trả lời nhé.',null,b.dataset.dai);
 // Cặp âm tối thiểu (MINIMAL_PAIRS) chứa từ mẫu t mà từ còn lại có trong ws (các từ máy nghe được, đã normSay và tách từ).
