@@ -74,6 +74,7 @@ function nn1Home(){
 // Câu trong dữ liệu NN1: [câu, [phương án], chỉ số đáp án đúng, giải thích]. Phương án được xáo khi hiện.
 // kind quyết định loại lỗi trong sổ lỗi và kỹ năng thống kê: [loại lỗi, kỹ năng trong SKILLS].
 const NN1_KIND = {gram:['gram','grammar'], read:['read','reading'], med:['med','vocab']};
+const NN1_CAN = {g:8, r:4, m:4}; // số câu đúng để đạt: ngữ pháp (10 câu), đọc và thuật ngữ Y (5 câu)
 function nn1Item(raw){
   const [q,opts,ans,ex]=raw, order=shuffle(opts.map((_,i)=>i));
   return {q:esc(q).replace(/___/g,'<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>'), opts:order.map(i=>esc(opts[i])), ans:order.indexOf(ans), explain:esc(ex), raw, order};
@@ -81,10 +82,12 @@ function nn1Item(raw){
 // Câu có chỗ trống ___ thì ghi cả câu đã điền vào sổ lỗi; không có thì ghi phương án.
 const nn1Fill = (q,o)=>q.includes('___')?q.replace('___',o):o;
 // title: tên hiện trên bộ câu hỏi; list: mảng câu; kind: xem NN1_KIND; rec: [trường trong S.nn1, id] để lưu điểm cao nhất;
+// Có rec thì trang phải có <span id="nn1-diem"> để cập nhật điểm ngay khi làm xong; bài kế tiếp là mục sau trong cùng tab.
 // ctx: chữ đặt trước giải thích trong sổ lỗi (vd tên bài đọc). Trang gọi phải có quizCard() trong HTML.
 function nn1Quiz(title,list,kind,rec,ctx){
   const [mt,sk]=NN1_KIND[kind]||NN1_KIND.gram;
-  launch(()=>({title, items:list.map(nn1Item),
+  const [f,id]=rec, can=NN1_CAN[f], [tab,ids]=f==='g'?['ngu-phap',nn1Order('grammar')]:f==='r'?['doc',nn1Order('reading')]:['y',HP.MED.lessons.map(x=>x.id)], sau=ids[ids.indexOf(id)+1];
+  launch(()=>({title, can, tiep:()=>sau&&`#/${HP.id}/${tab}/${sau}`, items:list.map(nn1Item),
     onAnswer:(it,ok,j)=>{
       stat(sk,ok);
       if(ok) return;
@@ -92,7 +95,7 @@ function nn1Quiz(title,list,kind,rec,ctx){
       if(kind==='read') addMistake(mt,picked,opts[ans],(ctx?ctx+' · ':'')+'Câu hỏi: '+q+' · '+ex,opts[ans]);
       else addMistake(mt,picked?nn1Fill(q,picked):'',nn1Fill(q,opts[ans]),(ctx?ctx+' · ':'')+ex,nn1Fill(q,opts[ans]));
     },
-    onDone:score=>{if(rec) nn1Best(rec[0],rec[1],score)}}));
+    onDone:score=>{nn1Best(f,id,score); $('#nn1-diem').innerHTML=nn1Mark(nn1()[f][id],list.length,can)}}));
 }
 
 // ---------- tab Lộ trình ----------
@@ -223,14 +226,14 @@ NN1_TAB['ngu-phap'] = a=>{
   return `<div class="stack">${nn1UnitNav('ngu-phap',n)}
   ${units.map(u=>`<div class="card">${nn1UnitHead(u)}
     ${u.gram.map(([gid,name])=>{const g=((HP.U[u.n]||{}).grammar||[]).find(x=>x.id===gid);
-      return g?nn1Row(`#/${HP.id}/ngu-phap/`+gid,g.t,'',nn1Mark(N.g[gid],10,8)):nn1SoonRow(name)}).join('')}
+      return g?nn1Row(`#/${HP.id}/ngu-phap/`+gid,g.t,'',nn1Mark(N.g[gid],10,NN1_CAN.g)):nn1SoonRow(name)}).join('')}
   </div>`).join('')}
   ${nn1ListEnd(n)}</div>`;
 };
 function nn1GramPage(g,n){
   const best=S[HP.id].g[g.id], ids=nn1Order('grammar');
   return `<div class="stack"><div class="card">
-    <div class="row between"><h3>${esc(g.t)}</h3>${nn1Mark(best,10,8)}</div>
+    <div class="row between"><h3>${esc(g.t)}</h3><span id="nn1-diem">${nn1Mark(best,10,NN1_CAN.g)}</span></div>
     <div class="small muted" style="margin:2px 0 10px">Unit ${n}</div>
     <h4 style="margin:10px 0 6px">Công thức</h4>
     ${(g.f||[]).map(x=>`<div class="soft ${lopEn(x)}" style="margin-bottom:6px">${esc(x)}</div>`).join('')}
@@ -278,7 +281,7 @@ function nn1VocabItems(n){
       explain:esc(`${c.w} ${c.ipa} (${c.pos}) = ${c.vi}`)};
   });
 }
-ACT['nn1-vq'] = el=>{const n=+el.dataset.n; launch(()=>({title:'Từ vựng Unit '+n, items:nn1VocabItems(n), onAnswer:(it,ok)=>grade(it.w,ok)}))};
+ACT['nn1-vq'] = el=>{const n=+el.dataset.n; launch(()=>({title:'Từ vựng Unit '+n, tiep:()=>nn1UnitWords(n+1).length&&`#/${HP.id}/tu-vung/${n+1}`, items:nn1VocabItems(n), onAnswer:(it,ok)=>grade(it.w,ok)}))};
 
 // ---------- tab Đọc ----------
 NN1_TAB.doc = a=>{
@@ -289,13 +292,13 @@ NN1_TAB.doc = a=>{
   return `<div class="stack">${nn1UnitNav('doc',n)}
   ${units.map(u=>{const rs=(HP.U[u.n]||{}).reading||[];
     return `<div class="card">${nn1UnitHead(u)}<p class="small muted" style="margin:0 0 4px">Chủ đề: ${esc(u.read)}</p>
-    ${rs.length?rs.map(r=>nn1Row(`#/${HP.id}/doc/`+r.id,r.t,r.vi,nn1Mark(N.r[r.id],5,4))).join(''):nn1SoonRow('Bài đọc Unit '+u.n)}</div>`}).join('')}
+    ${rs.length?rs.map(r=>nn1Row(`#/${HP.id}/doc/`+r.id,r.t,r.vi,nn1Mark(N.r[r.id],5,NN1_CAN.r))).join(''):nn1SoonRow('Bài đọc Unit '+u.n)}</div>`}).join('')}
   ${nn1ListEnd(n)}</div>`;
 };
 function nn1ReadPage(r,n){
   const best=S[HP.id].r[r.id], ids=nn1Order('reading');
   return `<div class="stack"><div class="card">
-    <div class="row between"><h3>${esc(r.t)} <span class="vi small">${esc(r.vi||'')}</span></h3>${nn1Mark(best,5,4)}</div>
+    <div class="row between"><h3>${esc(r.t)} <span class="vi small">${esc(r.vi||'')}</span></h3><span id="nn1-diem">${nn1Mark(best,5,NN1_CAN.r)}</span></div>
     <div class="small muted" style="margin:2px 0 10px">Unit ${n} · bấm loa để nghe từng đoạn</div>
     ${(r.text||[]).map((p,i)=>`<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px"><span class="tag" style="flex:none" title="Đoạn ${i+1}">${i+1}</span><p class="en" style="margin:0;flex:1;line-height:1.6">${esc(p)}</p>${sayBtn(p)}</div>`).join('')}
     <div class="row" style="margin-top:6px"><button class="btn sm ghost" data-act="nn1-words">Ẩn / hiện từ khó</button></div>
@@ -325,7 +328,7 @@ NN1_TAB.y = a=>{
   later(()=>NN1_MED_TABLES.forEach(([k])=>{const el=$('#nn1-f-'+k); if(el) el.oninput=()=>{const tb=$('#nn1-tb-'+k); if(tb) tb.innerHTML=nn1MedRows(k,el.value)}}));
   return `<div class="stack">
   <div class="card"><h3>${(HP.MED.lessons||[]).length} bài Thuật ngữ Y</h3>
-    ${(HP.MED.lessons||[]).map(l=>nn1Row(`#/${HP.id}/y/`+l.id,l.t,'',nn1Mark(S[HP.id].m[l.id],5,4))).join('')||nn1SoonRow('Thuật ngữ Y')}</div>
+    ${(HP.MED.lessons||[]).map(l=>nn1Row(`#/${HP.id}/y/`+l.id,l.t,'',nn1Mark(S[HP.id].m[l.id],5,NN1_CAN.m))).join('')||nn1SoonRow('Thuật ngữ Y')}</div>
   ${NN1_MED_TABLES.map(([k,t])=>`<div class="card"><h3>${t}</h3>
     <div class="field" style="margin:8px 0"><input type="search" id="nn1-f-${k}" placeholder="Lọc theo thành tố hoặc nghĩa" aria-label="Lọc ${t}" autocomplete="off"></div>
     <table class="t"><thead><tr><th>Thành tố</th><th>Nghĩa</th><th>Ví dụ</th></tr></thead><tbody id="nn1-tb-${k}">${nn1MedRows(k,'')}</tbody></table></div>`).join('')}
@@ -335,7 +338,7 @@ NN1_TAB.y = a=>{
 function nn1MedPage(L){
   const ids=(HP.MED.lessons||[]).map(x=>x.id);
   return `<div class="stack"><div class="card">
-    <div class="row between"><h3>${esc(L.t)}</h3>${nn1Mark(S[HP.id].m[L.id],5,4)}</div>
+    <div class="row between"><h3>${esc(L.t)}</h3><span id="nn1-diem">${nn1Mark(S[HP.id].m[L.id],5,NN1_CAN.m)}</span></div>
     <ul style="margin:10px 0 0;padding-left:20px">${(L.intro||[]).map(x=>`<li style="margin-bottom:6px">${esc(x)}</li>`).join('')}</ul>
     <h4 style="margin:16px 0 6px">Thuật ngữ mẫu</h4>
     ${(L.terms||[]).map(([w,ipa,sp,parts,vi])=>`<div class="err"><div class="row" style="gap:8px">${sayBtn(w)}<b class="en" style="font-size:18px">${esc(w)}</b> <span class="ipa">${esc(ipa)}</span></div>
@@ -346,7 +349,7 @@ function nn1MedPage(L){
 // Thẻ lật: mặt trước là thuật ngữ, mặt sau là cách tách và nghĩa. Chỉ cần ghi thống kê từ vựng.
 ACT['nn1-yflip'] = el=>{
   const L=(HP.MED.lessons||[]).find(x=>x.id===el.dataset.id); if(!L) return;
-  launch(()=>({title:'Tách thành tố: '+L.t,
+  launch(()=>({title:'Tách thành tố: '+L.t, tiep:()=>`data-act="nn1-q" data-k="m" data-id="${esc(L.id)}"`,
     items:shuffle(L.terms||[]).map(([w,ipa,sp,parts,vi])=>({flip:true, say:w, ans:1,
       q:`<div><div class="en" style="font-size:26px"><b>${esc(w)}</b></div><div class="ipa">${esc(ipa)}</div><div class="small muted" style="margin-top:8px">Hãy tự tách thành tố và đoán nghĩa, rồi lật thẻ.</div></div>`,
       back:`<div><div style="font-size:22px">${nn1Split(sp)}</div><div class="small vi" style="margin:6px 0">${esc(parts)}</div><b>${esc(vi)}</b></div>`})),

@@ -127,6 +127,11 @@ ACT['nn1-nghe-tab'] = el=>{
   nn1NgheStop(); NGHE.tab=+el.dataset.t;
   $('#ng-prog').innerHTML=nn1NgheProgHtml(NGHE.id); $('#ng-panel').innerHTML=nn1NghePanelHtml(NGHE.id);
 };
+// Nút "Bài tiếp" ở kết quả lượt 1, 2: cất bộ câu hỏi rồi mở lượt kế trong cùng trang.
+ACT['nn1-nghe-tiep'] = el=>{
+  Q=null; $('#quizCard').classList.add('hide'); ACT['nn1-nghe-tab'](el);
+  $('#ng-prog').scrollIntoView({behavior:'smooth',block:'center'}); $('#ng-prog .pri').focus({preventScroll:true});
+};
 ACT['nn1-nghe-play'] = ()=>{
   if(NGHE.playing){nn1NgheStop(); return}
   const L=nn1NgheFind(NGHE.id); nn1NgheSeq(L,0,L.lines.length-1,nn1NgheSp(),true);
@@ -138,7 +143,7 @@ ACT['nn1-nghe-script'] = ()=>{NGHE.hide=!NGHE.hide; $('#ng-script').innerHTML=nn
 ACT['nn1-nghe-quiz'] = el=>{
   const k=+el.dataset.k, id=NGHE.id, L=nn1NgheFind(id);
   nn1NgheStop();
-  launch(()=>({title:(k===1?'Ý chính: ':'Chi tiết: ')+L.t, items:(k===1?L.gist:L.detail).map(nn1Item),
+  launch(()=>({title:(k===1?'Ý chính: ':'Chi tiết: ')+L.t, tiep:()=>`data-act="nn1-nghe-tiep" data-t="${k+1}"`, items:(k===1?L.gist:L.detail).map(nn1Item),
     onAnswer:(it,ok)=>stat('listening',ok),
     onDone:()=>{nn1Best('l',id,k); if(NGHE.id===id) nn1NgheRefresh()}}));
 };
@@ -236,7 +241,7 @@ function nn1PronPage(a){
 NN_HP.filter(h=>h.UNITS).forEach(h=>{PRON[h.id]=a=>{nnChon(h); return nn1PronPage(a)}; PRON_TABS.push([h.id,'Theo Unit ('+h.t+')'])});
 ACT['nn1-pron-quiz'] = el=>{
   const n=+el.dataset.n, p=nn1PronOf(n); if(!p) return;
-  launch(()=>({title:'Phát âm Unit '+n,
+  launch(()=>({title:'Phát âm Unit '+n, tiep:()=>nn1PronOf(n+1)&&`#/pron/${HP.id}/${n+1}`,
     items:shuffle(p.items.slice()).map(([text,opts,ans,ex])=>{
       const order=shuffle(opts.map((_,i)=>i));
       // q hiện cả từ/câu và câu hỏi: bài đếm âm tiết, âm câm cần thấy chữ; bài ngữ điệu cần thấy câu.
