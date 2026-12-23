@@ -18,7 +18,7 @@ function nn1NoiFind(id){
   for(const u of NN1_UNITS){const s=nn1NoiSits(u.n).find(x=>x.id===id); if(s) return {s,u}}
   return null;
 }
-const nn1NoiBack = (href,text)=>`<a class="small" href="${href}">← ${text}</a>`;
+const nn1NoiBack = (href,text)=>`<a class="small back" href="${href}">← ${text}</a>`;
 // Một dòng tình huống trong danh sách (có dấu đã luyện).
 function nn1NoiRow(s){
   const done=nn1().s[s.id];

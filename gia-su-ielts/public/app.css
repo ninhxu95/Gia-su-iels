@@ -24,6 +24,7 @@ body{margin:0;font-family:var(--vi);font-size:17px;line-height:1.5;color:var(--t
 a{color:var(--pd)}
 button,input,select,textarea{font:inherit;color:inherit}
 button,a,[data-act]{touch-action:manipulation} /* bấm nhanh hai lần không làm phóng to trang */
+svg{width:20px;height:20px;flex:none} /* cỡ mặc định; quy tắc riêng như .say svg vẫn được ưu tiên */
 input,select,textarea{font-size:17px}
 h1,h2,h3{font-weight:700;line-height:1.2;margin:0}
 h2{font-size:24px;letter-spacing:-.01em}
@@ -240,4 +241,6 @@ body:has(#modal .modal){overflow:hidden} /* modal đang mở: khóa cuộn trang
 @media print{.top,.bnav,.side,.modal,.toast{display:none!important}.app{display:block}main{padding:0}.card{box-shadow:none;break-inside:avoid}}
 /* Ôn thi NN1: ô chọn ngày, nút tròn đánh dấu buổi học */
 input[type=date]{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:46px}
-button.ck{background:transparent;cursor:pointer;padding:0;font:inherit}
+button.ck{background:transparent;cursor:pointer;padding:0;font:inherit;position:relative}
+button.ck::before{content:"";position:absolute;inset:-9px} /* vùng bấm 44px, hình vẫn 30px */
+.back{display:inline-flex;align-items:center;min-width:44px;min-height:44px}

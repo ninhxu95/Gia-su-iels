@@ -286,7 +286,7 @@ const NN1_MED_TABLES = [['roots','Root (gốc từ)'],['prefixes','Prefix (tiề
 function nn1MedRows(k,q){
   const f=nn1Fold(q).trim();
   const rows=(NN1_MED[k]||[]).filter(r=>!f||nn1Fold(r.join(' ')).includes(f));
-  return rows.length?rows.map(([c,m,ex,exVi])=>`<tr><td><b class="en">${esc(c)}</b></td><td class="vi">${esc(m)}</td><td><span class="en">${esc(ex)}</span> ${sayBtn(ex)}<br><span class="vi small">${esc(exVi)}</span></td></tr>`).join('')
+  return rows.length?rows.map(([c,m,ex,exVi])=>`<tr><td><b class="en">${esc(c)}</b></td><td><span class="vi">${esc(m)}</span></td><td><span class="en">${esc(ex)}</span> ${sayBtn(ex)}<br><span class="vi small">${esc(exVi)}</span></td></tr>`).join('')
     :'<tr><td colspan="3" class="muted">Không có kết quả.</td></tr>';
 }
 // Thuật ngữ đã tách: các phần ngăn bởi / hiện rõ.

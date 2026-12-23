@@ -78,7 +78,7 @@ function nn1NgheLesson(id){
   if(NGHE.id!==id){NGHE.id=id; NGHE.tab=Math.min(3,nn1NgheLv(id)+1); NGHE.hide=false; NGHE.dict=null; nn1NgheStop()}
   const un=NN1_UNITS.find(u=>NN1_U[u.n]&&NN1_U[u.n].listening&&NN1_U[u.n].listening.includes(L));
   return `<div class="stack">
-  <div class="card"><a class="small" href="#/nn1/nghe/${un?un.n:''}">← Unit ${un?un.n:''}</a>
+  <div class="card"><a class="small back" href="#/nn1/nghe/${un?un.n:''}">← Unit ${un?un.n:''}</a>
     <h2 class="en" style="margin:6px 0 0">${esc(L.t)}</h2><div class="muted vi">${esc(L.vi||'')}</div>
     <div class="small muted" style="margin-top:10px">Tốc độ đọc:</div>
     <div class="row" id="ng-sp" style="margin-top:6px">${nn1NgheSpHtml()}</div>
@@ -218,10 +218,10 @@ PRON.nn1 = a=>{
     return p?`<a class="task" href="#/pron/nn1/${u.n}"><span class="ck">${u.n}</span><span style="flex:1;min-width:0"><b class="tt">Unit ${u.n}: ${esc(p.t||u.pron)}</b><br><span class="small muted">${p.items.length} câu luyện</span></span></a>`
       :`<div class="task"><span class="ck">${u.n}</span><span style="flex:1;min-width:0"><b class="tt">Unit ${u.n}: ${esc(u.pron||'')}</b><br><span class="small muted">Đang soạn</span></span></div>`}).join('')}</div></div>`;
   const u=NN1_UNITS.find(x=>x.n===n), p=nn1PronOf(n);
-  if(!p) return `<div class="stack"><a class="small" href="#/pron/nn1">← Các Unit</a>${nn1Soon('Phát âm Unit '+n)}</div>`;
+  if(!p) return `<div class="stack"><a class="small back" href="#/pron/nn1">← Các Unit</a>${nn1Soon('Phát âm Unit '+n)}</div>`;
   const intonation=p.items.some(it=>it[1].some(o=>/[↗↘]/.test(o)));
   return `<div class="stack">
-  <div class="card"><a class="small" href="#/pron/nn1">← Các Unit</a><h2 style="margin:6px 0 0">Unit ${n}: ${esc(p.t)}</h2></div>
+  <div class="card"><a class="small back" href="#/pron/nn1">← Các Unit</a><h2 style="margin:6px 0 0">Unit ${n}: ${esc(p.t)}</h2></div>
   <div class="card"><h3>Quy tắc</h3><ul style="margin:8px 0 0;padding-left:20px">${p.rule.map(r=>`<li style="margin-bottom:6px">${esc(r)}</li>`).join('')}</ul></div>
   <div class="card"><h3>Nghe mẫu</h3><p class="small muted" style="margin:4px 0 8px">Bấm loa để nghe, nhắc lại to.</p>
     ${p.items.map(it=>`<div class="row" style="flex-wrap:nowrap;padding:6px 0;border-top:1px dashed var(--line)">${sayBtn(nn1PronSay(it[0]))}${sayBtn(nn1PronSay(it[0]),0.6)}<span class="en" style="flex:1;min-width:0">${esc(it[0])}</span><span class="small muted">${esc(it[1][it[2]])}</span></div>`).join('')}</div>

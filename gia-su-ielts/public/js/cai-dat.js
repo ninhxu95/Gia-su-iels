@@ -48,11 +48,13 @@ document.addEventListener('change',e=>{
   const k=e.target.dataset.set; if(!k) return;
   let v=e.target.value;
   if(k==='rate') v=+v;
-  if(k==='months') v=Math.max(1,Math.min(36,+v||12));
+  if(k==='months') v=e.target.value=Math.max(1,Math.min(36,+v||12)); // ô hiện đúng số được lưu
   S.settings[k]=v;
   if(k==='accent') S.settings.voice='';
   save(); renderTools();
   if(k==='accent') render();
 });
 ACT['check-ai'] = ()=>{toast('Đang kiểm tra kết nối…'); checkAI()};
-ACT.reset = ()=>{if(confirm('Xóa toàn bộ tiến độ trên thiết bị này? Không thể hoàn tác.')){try{localStorage.removeItem(KEY)}catch(e){} location.reload()}};
+ACT.reset = ()=>openModal(`<h2 style="padding-right:40px">Xóa toàn bộ tiến độ?</h2><p class="muted">Tiến độ, từ đã học, lịch ôn và sổ lỗi trên thiết bị này sẽ mất. Không thể hoàn tác.</p><div class="row"><button class="btn pri" data-act="reset-ok">Xóa tiến độ</button><button class="btn ghost" data-act="close">Thôi</button></div>`);
+// Làm rỗng S trước khi tải lại: lúc rời trang, pagehide gọi save() nên chỉ xóa khóa thì tiến độ cũ bị ghi lại.
+ACT['reset-ok'] = ()=>{for(const k in S) delete S[k]; save(); location.reload()};

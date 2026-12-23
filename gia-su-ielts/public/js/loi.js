@@ -382,6 +382,7 @@ async function ai(prompt){
   return parseJSON(j.text||'');
 }
 function runAI(el,prompt,render){
+  if(el.querySelector('.loading')) return; // đang chờ gia sư: bấm lần nữa không gửi thêm
   el.innerHTML='<div class="loading"><i></i><i></i><i></i> Gia sư đang xem…</div>';
   ai(prompt).then(d=>render(d,el)).catch(e=>{
     el.innerHTML=`<div class="soft"><b>Gia sư chưa trả lời được 🌷</b><div class="small muted">${esc(e.message)}</div><button class="btn sm" style="margin-top:8px">Thử lại</button></div>`;
@@ -417,7 +418,8 @@ function ring(v,total,label){
 }
 function toast(m,ms=2800){const t=$('#toast'); t.innerHTML=`<div class="toast">${esc(m)}</div>`; clearTimeout(toast.h); toast.h=setTimeout(()=>t.innerHTML='',ms)}
 function openModal(html){$('#modal').innerHTML=`<div class="modal" data-act="close-bg"><div class="sheet" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Đóng">×</button>${html}</div></div>`}
-function closeModal(){$('#modal').innerHTML=''}
+// Đóng hướng dẫn lần đầu bằng cách nào cũng tính là đã xem, lần mở sau không hiện lại.
+function closeModal(){$('#modal').innerHTML=''; if(!S.onboarded){S.onboarded=true; save()}}
 
 const NAV = [['home','Trang chủ'],['pron','Phát âm'],['vocab','Từ vựng'],['practice','Luyện'],['progress','Tiến độ']];
 const EXTRA = [['nn1','Ôn thi NN1'],['start','Nhập môn'],['docs','Tài liệu'],['settings','Cài đặt']];
