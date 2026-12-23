@@ -169,7 +169,7 @@ Trả về JSON: {"ok":true hoặc false,"feedback":"nhận xét tiếng Việt 
 // Hẹn giờ: setInterval 1 giây chỉ cập nhật đồng hồ; rời trang (hashchange hoặc không còn đúng route) thì dọn hết.
 // =====================================================================
 const NOI_TIME = 360;   // giây
-const NOI_EX = {phase:'start', k:0, turns:[], idx:0, log:[], end:0, timer:0, over:false, hide:false, sc:[null,null,null,null]};
+const NOI_EX = {phase:'start', k:0, turns:[], idx:0, log:[], ask:0, end:0, timer:0, over:false, hide:false, sc:[null,null,null,null]};
 const NOI_WHO = {g:'Giám khảo', b:'Bạn cặp'};
 // Máy nói một lượt: giám khảo giọng thấp hơn, bạn cặp giọng cao hơn một chút. Chỉ gọi trong lượt bấm.
 const nn1NoiSay = (who,text,rate)=>speak(text,{pitch:who==='b'?1.15:0.95,rate});
@@ -221,7 +221,7 @@ function nn1NoiPaint(){const el=$('#noi-thu'); if(!el) return; el.innerHTML=nn1N
 ACT['nn1-noi-start'] = el=>{
   const E=NOI_EX, m=HP.MOCK[+el.dataset.k]; if(!m) return;
   nn1NoiStop(false);
-  E.k=+el.dataset.k; E.phase='run'; E.idx=0; E.log=[]; E.over=false; E.sc=[null,null,null,null];
+  E.k=+el.dataset.k; E.phase='run'; E.idx=0; E.log=[]; E.ask=0; E.over=false; E.sc=[null,null,null,null];
   E.turns=[]; m.parts.forEach(p=>p.turns.forEach(t=>E.turns.push({part:p.t,who:t[0],en:t[1],vi:t[2],hint:t[3],m3:t[4],m5:t[5]})));
   E.end=Date.now()+NOI_TIME*1000;
   nn1NoiSay(E.turns[0].who,E.turns[0].en);
@@ -250,20 +250,26 @@ function nn1NoiRunHtml(){
 }
 ACT['nn1-noi-hide'] = ()=>{const ta=$('#noi-ans'); if(ta) NOI_EX.buf=ta.value; NOI_EX.hide=!NOI_EX.hide; nn1NoiPaint()};
 ACT['nn1-noi-rep'] = ()=>{const t=NOI_EX.turns[NOI_EX.idx]; if(t) nn1NoiSay(t.who,t.en)};
-// Hỏi lại: ghi vào bài thi là người học đã hỏi, rồi máy nhắc lại chậm hơn.
+// Hỏi lại: đếm số lần (nn1NoiGhi ghi vào bài thi khi xong lượt), rồi máy nhắc lại chậm hơn.
 ACT['nn1-noi-ask'] = ()=>{
   const t=NOI_EX.turns[NOI_EX.idx]; if(!t) return;
-  NOI_EX.log.push({who:'me',en:'Sorry, could you say that again?'});
+  NOI_EX.ask++;
   nn1NoiSay(t.who,t.en,0.7);
   toast('Máy nhắc lại chậm hơn. Câu bạn vừa hỏi đã được ghi vào bài.');
 };
+// Ghi lượt đang thi vào bản ghi theo đúng thứ tự: máy nói → các lần hỏi lại → câu trả lời của người học.
+function nn1NoiGhi(){
+  const E=NOI_EX, t=E.turns[E.idx], ta=$('#noi-ans');
+  E.log.push({who:t.who,en:t.en});
+  for(;E.ask>0;E.ask--) E.log.push({who:'me',en:'Sorry, could you say that again?'});
+  if(t.hint) E.log.push({who:'me',en:(ta?ta.value:E.buf||'').trim()});
+  E.buf='';
+}
 // Xong lượt: ghi câu của người học, máy nói lượt sau (gọi speak trực tiếp trong lượt bấm).
 ACT['nn1-noi-next2'] = ()=>{
   if(nn1NoiMicBusy()) return;
   const E=NOI_EX; if(E.phase!=='run') return;
-  const t=E.turns[E.idx], ta=$('#noi-ans');
-  E.log.push({who:t.who,en:t.en});
-  if(t.hint){E.log.push({who:'me',en:(ta?ta.value:E.buf||'').trim()}); E.buf=''}
+  nn1NoiGhi();
   E.idx++;
   if(E.idx>=E.turns.length) return nn1NoiFinish();
   const n=E.turns[E.idx]; nn1NoiSay(n.who,n.en);
@@ -271,11 +277,8 @@ ACT['nn1-noi-next2'] = ()=>{
 };
 ACT['nn1-noi-end'] = ()=>{
   if(nn1NoiMicBusy()) return;
-  const E=NOI_EX, t=E.turns[E.idx], ta=$('#noi-ans');
-  if(E.phase!=='run') return;
-  E.log.push({who:t.who,en:t.en});
-  if(t.hint) E.log.push({who:'me',en:(ta?ta.value:E.buf||'').trim()});
-  E.buf=''; nn1NoiFinish();
+  if(NOI_EX.phase!=='run') return;
+  nn1NoiGhi(); nn1NoiFinish();
 };
 function nn1NoiFinish(){
   nn1NoiStop(false); if(TTS) speechSynthesis.cancel();
