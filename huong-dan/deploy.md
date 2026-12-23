@@ -2,10 +2,10 @@
 
 ## Cloudflare Pages
 
-- **Deploy tự động qua GitHub**: project Cloudflare `gia-su-iels` kết nối repo này, gộp vào `main` là lên production ngay. Mỗi nhánh hoặc PR có link xem trước `https://<tên-nhánh>.gia-su-iels.pages.dev` (bot Cloudflare ghi link trong PR). Thử trên link xem trước, bằng trình duyệt thật, rồi mới gộp.
+- **Deploy tự động qua GitHub**: project Cloudflare `gia-su-ielts` kết nối repo này, gộp vào `main` là lên production ngay. Mỗi nhánh hoặc PR có link xem trước `https://<tên-nhánh>.gia-su-ielts.pages.dev` (bot Cloudflare ghi link trong PR). Thử trên link xem trước, bằng trình duyệt thật, rồi mới gộp.
 - **Cài đặt build trên Cloudflare**: Build command để trống, Build output directory = `gia-su-ielts/public`, Root directory để trống. Không có bước build: Cloudflare đưa nguyên thư mục này lên. **Đổi tên hoặc chuyển thư mục `gia-su-ielts/public/` thì phải sửa cài đặt Cloudflare ngay lúc gộp**, nếu không trang sẽ 404.
 - Chỉ `gia-su-ielts/public/` được deploy. `huong-dan/`, `tools/`, `CLAUDE.md` nằm ngoài nên không lên web.
-- **Không tạo project Cloudflare mới**: project mới có tên miền mới, mà tiến độ người học (localStorage) gắn với tên miền, nên người dùng sẽ mất tiến độ.
+- **Không tạo thêm project Cloudflare mới**: project mới có tên miền mới, mà tiến độ người học (localStorage) gắn với tên miền, nên người dùng sẽ mất tiến độ. Tên miền `*.pages.dev` không đổi được sau khi tạo; lần đổi từ `gia-su-iels` (gõ thiếu chữ "t") sang `gia-su-ielts` làm được vì lúc đó chưa có người dùng.
 - `_worker.js` phải nằm ở **gốc** thư mục output (`public/_worker.js`).
 - `tools/.goc/` (bản gốc dùng để so khi tách file) chỉ có trên máy, không commit, không deploy.
 - Trước khi gộp: `node tools/kiem-tra-tach.mjs --cau-truc` phải báo **ĐẠT**.

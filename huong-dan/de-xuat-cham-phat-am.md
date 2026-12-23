@@ -128,7 +128,7 @@ Nhược điểm: phải đổi tiếng thu sang WAV 16 kHz trong trình duyệt
 ### Việc chủ app phải tự làm (không agent nào làm thay)
 1. Tạo tài khoản Azure (nếu chưa có) và **tài nguyên Speech** (ban đầu chọn mức **F0 miễn phí**, vùng gần Việt Nam). Chưa tạo gì trong phiên này.
 2. Vào Azure Cost Management đặt **ngân sách và cảnh báo** (ví dụ $20, $35, $50/tháng) trước khi chuyển lên S0 trả phí.
-3. Lấy khóa Speech; **nhập `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` trên Cloudflare dashboard** (Pages → `gia-su-iels` → Settings → Variables and Secrets), cho **cả Production và Preview**. Không dán khóa vào chat hay repo.
+3. Lấy khóa Speech; **nhập `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` trên Cloudflare dashboard** (Pages → `gia-su-ielts` → Settings → Variables and Secrets), cho **cả Production và Preview**. Không dán khóa vào chat hay repo.
 4. Quyết định có bật prosody ($0,30/giờ thêm) hay không.
 5. Đưa thông báo quyền riêng tư cho học viên (âm thanh được gửi tới Microsoft Azure để chấm, không lưu theo chính sách của Azure).
 6. Kiểm tra lại giá và điều khoản ngay trước khi chuyển sang trả phí (giá có thể đổi; trang giá web che số, dùng [Azure Retail Prices API](https://prices.azure.com/api/retail/prices) hoặc Azure Pricing Calculator).
