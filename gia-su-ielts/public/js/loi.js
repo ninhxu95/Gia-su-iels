@@ -22,7 +22,7 @@ const TASKS = [
   {k:'pron',min:5,t:'Luyện phát âm'},
   {k:'review',min:7,t:'Ôn từ đến hạn',go:'#/vocab/review'},
   {k:'new',min:6,t:'5 từ mới',d:'Học theo chủ đề, nghe và kiểm tra',go:'#/vocab/new'},
-  {k:'sent',min:5,t:'Đặt 2 câu cho gia sư sửa',go:'#/vocab/sentence'},
+  {k:'sent',min:5,t:'Đặt 2 câu cho gia sư sửa',go:'#/vocab/sentence',tuyChon:true}, // cần mã gia sư AI: không tính vào số việc phải xong
   {k:'rot',min:8,t:'Kỹ năng hôm nay'},
 ];
 // Kỹ năng xoay vòng, mở dần theo trình độ (min/max = chỉ số trong LEVELS)
@@ -508,6 +508,7 @@ function renderNav(){
 function renderTools(){
   const s=S.settings, tra=giuFocus();
   $('#tools').innerHTML=`<button class="pill ${s.ipa?'on':''}" data-act="tog-ipa" title="Bật/tắt IPA" aria-label="Phiên âm IPA" aria-pressed="${!!s.ipa}">IPA</button><button class="pill ${s.vi?'on':''}" data-act="tog-vi" title="Bật/tắt bản dịch tiếng Việt" aria-label="Bản dịch tiếng Việt" aria-pressed="${!!s.vi}">VI</button><button class="pill" data-act="rate" title="Tốc độ đọc">${s.rate}x</button><button class="pill" data-act="theme" aria-label="Chế độ sáng/tối">${s.theme==='dark'?ICON.sun:ICON.moon}</button><a class="pill" href="#/settings" title="${AI_LABEL[AIST.s]}" aria-label="Cài đặt. Gia sư AI: ${AI_LABEL[AIST.s]}"><span class="ai-ic">${ICON.settings}<span class="dot ${aiDot()}"></span></span><span class="m-hide">${AIST.s==='need'?'Cần mã':'AI'}</span></a><a class="pill m-only" href="#/docs" aria-label="Tài liệu">${ICON.docs}</a>`;
+  const m=$('#ssMa'); if(m) m.innerHTML=canMa(); // trang Đặt câu: báo cần mã, đổi theo trạng thái gia sư AI
   tra();
 }
 function applyPrefs(){

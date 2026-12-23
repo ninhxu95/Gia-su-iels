@@ -11,15 +11,15 @@ function starterSteps(){
     ['Nghe đánh vần',(S.starter.spell||0)>=6,'#/start/spell',`Nghe máy đánh vần, chọn đúng từ${S.starter.spell?` · tốt nhất ${S.starter.spell}/8`:''}`],
     ['Phát âm bài 1–3',pron3===3,'#/pron/path/'+Math.min(pron3,2),`${pron3}/3 bài`],
     ['Những từ đầu tiên',seen>=20,'#/start/words',`${seen}/${PRE_WORDS.length} từ đã học (cần 20)`],
-    ['Câu đầu tiên',(S.stats.sentence?.t||0)>=2,'#/vocab/sentence','Ghép 2 câu theo khung mẫu cho gia sư sửa'],
+    ['Câu đầu tiên',(S.stats.sentence?.t||0)>=2,'#/vocab/sentence','Tùy chọn, cần mã gia sư AI · Ghép 2 câu theo khung mẫu cho gia sư sửa'],
   ];
 }
 function starterCard(){
-  const steps=starterSteps(), done=steps.filter(s=>s[1]).length;
-  return `<section class="card"><div class="row between"><h3>🌱 Nhập môn · bắt đầu từ đây</h3><span class="tag ${done===steps.length?'ok':'gold'}">${done}/${steps.length}</span></div>
-  <p class="small muted" style="margin:4px 0 4px">Làm lần lượt từ trên xuống. Xong cả 5 bước là bạn sẵn sàng lên cấp A1.</p>
+  const steps=starterSteps(), can=steps.slice(0,4), done=can.filter(s=>s[1]).length; // bước 5 cần mã gia sư AI nên không bắt buộc
+  return `<section class="card"><div class="row between"><h3>🌱 Nhập môn · bắt đầu từ đây</h3><span class="tag ${done===can.length?'ok':'gold'}">${done}/${can.length}</span></div>
+  <p class="small muted" style="margin:4px 0 4px">Làm lần lượt từ trên xuống. Xong 4 bước đầu là bạn sẵn sàng lên cấp A1.</p>
   ${steps.map(([t,ok,go,d],i)=>`<a class="task ${ok?'done':''}" href="${go}"><span class="ck">${ok?ICON.check:i+1}</span><span><b class="tt">${t}</b><br><span class="small muted">${d}</span></span><span class="min">→</span></a>`).join('')}
-  ${done===steps.length?'<div class="row" style="margin-top:10px"><button class="btn pri" data-act="level-up">🎉 Lên cấp A1</button></div>':''}</section>`;
+  ${done===can.length?'<div class="row" style="margin-top:10px"><button class="btn pri" data-act="level-up">🎉 Lên cấp A1</button></div>':''}</section>`;
 }
 ACT['level-up'] = ()=>{S.settings.level='A1'; save(); toast('Chúc mừng! Bạn đã lên cấp A1 🎉',4000); render()};
 

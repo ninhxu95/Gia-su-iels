@@ -128,11 +128,12 @@ ACT['new-quiz'] = ()=>{const list=NW.list.slice(); launch(()=>({title:'Kiểm tr
 
 // ---- đặt câu cho AI sửa: theo khung (người mới) hoặc tự viết ----
 const SF = {mode:'',i:null,auto:''}; // auto: chữ trong ô do app điền hoặc câu vừa sửa xong, được phép ghi đè
+const canMa = ()=>AIST.s==='need'?'<div class="soft small" style="margin:10px 0 14px">🔑 <b>Cần mã gia sư AI để gửi câu.</b> Máy này chưa có mã hợp lệ: <a href="#/settings">nhập mã trong Cài đặt</a>. Không có mã thì bỏ qua phần này, các phần khác vẫn học bình thường.</div>':'';
 VOCAB.sentence = a=>{
   const w=a[0]?decodeURIComponent(a[0]):'', c=w?card(w):{}, mode=SF.mode||(isBeginner()?'frame':'free'), F=SF.i!=null?SENTENCE_FRAMES[SF.i]:null;
   later(()=>{$('#ss').oninput=e=>{S.drafts.sentence=e.target.value; saveSoon()}});
   return `<div class="card stack">
-    <div><h3>Đặt câu cho gia sư sửa</h3><p class="muted small" style="margin:4px 0 0">Gia sư sửa lỗi, giải thích bằng tiếng Việt và chỉ ra từ dễ đọc sai. Hôm nay: <b>${today().sent||0}/2</b> câu.</p></div>
+    <div><h3>Đặt câu cho gia sư sửa</h3><p class="muted small" style="margin:4px 0 0">Gia sư sửa lỗi, giải thích bằng tiếng Việt và chỉ ra từ dễ đọc sai. Hôm nay: <b>${today().sent||0}/2</b> câu.</p><div id="ssMa">${canMa()}</div></div>
     <nav class="tabs" style="margin:0"><button class="${mode==='frame'?'on':''}" data-act="sf-mode" data-m="frame" aria-pressed="${mode==='frame'}">Theo khung câu (dễ)</button><button class="${mode==='free'?'on':''}" data-act="sf-mode" data-m="free" aria-pressed="${mode==='free'}">Tự viết</button></nav>
     ${mode==='frame'?`<input type="hidden" id="sw" value="${esc(w)}"><div><div class="small muted" style="margin-bottom:6px">1. Chọn một khung câu${w?` để dùng từ <b class="en">${esc(w)}</b>`:''}:</div><div class="chips">${SENTENCE_FRAMES.map((f,i)=>`<button class="chip ${SF.i===i?'on':''}" data-act="sf-pick" data-i="${i}" aria-pressed="${SF.i===i}">${esc(f[0])}</button>`).join('')}</div></div>
       ${F?`<div><div class="small muted" style="margin-bottom:6px">2. Bấm một gợi ý để điền vào chỗ trống, hoặc tự gõ từ của bạn <span class="vi">— ${esc(F[1])}</span></div><div class="chips">${F[2].split(';').map(x=>`<button class="chip" data-act="sf-fill" data-t="${esc(x.trim())}">${esc(x.trim())}</button>`).join('')}</div></div>`:''}`
