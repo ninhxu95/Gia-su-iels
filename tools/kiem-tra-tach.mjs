@@ -2,6 +2,7 @@
 // Chạy: node tools/kiem-tra-tach.mjs --cau-truc   (có hay không có --cau-truc đều như nhau)
 
 import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,12 +17,28 @@ const moi = readFileSync(join(PUB, 'index.html'), 'utf8');
 
 // ---------- 1. Mỗi hằng/hàm cấp ngoài cùng chỉ khai báo ở một nơi (các script chung một phạm vi toàn cục) ----------
 tieuDe('1. Tên khai báo trùng');
-// shortcut: `const A = …, B = …` chỉ thấy tên A; cần bắt cả B thì biên dịch chung các script bằng node:vm.
+// Mọi tên ở cấp ngoài cùng, kể cả B trong `const A = …, B = …`: đặt `let <mọi chữ trong file>` lên đầu rồi biên dịch
+// (không chạy); máy báo lần lượt từng tên file đã khai báo.
+const hopLe = (t) => { try { new vm.Script(`let ${t}`); return true; } catch { return false; } };
+function tenNgoaiCung(text) {
+  const thu = new Set([...new Set(text.match(/[A-Za-z_$][\w$]*/g))].filter(hopLe)), ten = [];
+  for (;;) {
+    try { new vm.Script(`let ${[...thu]};\n${text}`); return ten; }
+    catch (e) {
+      const t = (e.message.match(/^Identifier '(.+)' has already been declared/) || [])[1];
+      if (!thu.delete(t)) throw e;
+      ten.push(t);
+    }
+  }
+}
 const khaiBao = new Map();
 for (const [, f] of moi.matchAll(/<script src="([^"]+)"/g)) {
   let text;
   try { text = readFileSync(join(PUB, f), 'utf8'); } catch { sai(`Không đọc được ${f}`); continue; }
-  for (const [, ten] of text.matchAll(/^(?:const|let|var|function|async function|class)\s+([\w$]+)/gm)) khaiBao.set(ten, [...(khaiBao.get(ten) || []), f]);
+  const dauDong = [...text.matchAll(/^(?:const|let|var|function|async function|class)\s+([\w$]+)/gm)].map((m) => m[1]);
+  let ngoaiCung;
+  try { ngoaiCung = tenNgoaiCung(text); } catch (e) { sai(`${f} lỗi cú pháp: ${e.message}`); continue; }
+  for (const ten of [...dauDong, ...ngoaiCung.filter((t) => !dauDong.includes(t))]) khaiBao.set(ten, [...(khaiBao.get(ten) || []), f]);
 }
 const trung = [...khaiBao].filter(([, fs]) => fs.length > 1);
 if (trung.length) trung.forEach(([t, fs]) => sai(`${t} khai báo ${fs.length} lần: ${fs.join(', ')}`));
