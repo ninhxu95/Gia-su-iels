@@ -17,6 +17,7 @@ tools/
   kiem-tra-nn1.mjs          kiểm tra dữ liệu Ôn thi NN1 (định dạng, giải thích, số lượng)
   thu-micro.mjs             giả lập micro: listen(), ACT.mic, ACT.check với SpeechRecognition giả, đồng hồ giả
   thu-cham.mjs              giả lập chấm "Nói thử": 3 mức, cặp âm, độ dài câu báo
+  gia-micro.mjs             makeEnv() dùng chung cho thu-micro.mjs và thu-cham.mjs (micro giả, đồng hồ giả)
 gia-su-ielts/
   .dev.vars                 (tự tạo, không commit) khóa để chạy thử AI bằng wrangler
   public/                   ← THƯ MỤC OUTPUT CỦA CLOUDFLARE PAGES (chỉ thư mục này được deploy)
