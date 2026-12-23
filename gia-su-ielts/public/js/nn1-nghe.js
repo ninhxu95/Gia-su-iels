@@ -1,6 +1,6 @@
-// Ôn thi NN1 · Nghe: hội thoại theo Unit (3 tốc độ, nghe 3 lượt, chép chính tả) và tab Phát âm theo Unit (PRON.nn1).
+// Ôn thi NN1 · Nghe: hội thoại theo Unit (3 tốc độ, nghe 3 lượt, chép chính tả) và tab Phát âm theo Unit (PRON.nn1, nn2…). Dùng chung mọi học phần qua HP.
 // Cần nạp sau js/phat-am.js (PRON) và js/nn1.js (NN1_TAB, nn1Quiz, nn1Item, nn1UnitEnd).
-// Tiến độ: S.nn1.l[id] = số lượt nghe đã xong (1–3). Tốc độ đã chọn: S.nn1.sp (0.6 / 0.8 / 1), thêm trường mới nên không đụng DEFAULTS.
+// Tiến độ: S[HP.id].l[id] = số lượt nghe đã xong (1–3). Tốc độ đã chọn: S[HP.id].sp (0.6 / 0.8 / 1), thêm trường mới nên không đụng DEFAULTS.
 
 /* =====================================================================
    NGHE HỘI THOẠI
@@ -9,7 +9,7 @@ const NGHE_SPEEDS = [[0.6,'Chậm'],[0.8,'Vừa'],[1,'Tự nhiên']];
 // Trạng thái trang đang mở (chỉ trong bộ nhớ): bài, lượt đang xem, đã ẩn script chưa, bài chép chính tả, đang phát cả bài, mã lượt phát.
 const NGHE = {id:null, tab:1, hide:false, dict:null, playing:false, tok:0};
 
-const nn1NgheAll = ()=>NN1_UNITS.flatMap(u=>((NN1_U[u.n]&&NN1_U[u.n].listening)||[]).map(L=>({u,L})));
+const nn1NgheAll = ()=>HP.UNITS.flatMap(u=>((HP.U[u.n]&&HP.U[u.n].listening)||[]).map(L=>({u,L})));
 const nn1NgheFind = id=>{const x=nn1NgheAll().find(y=>y.L.id===id); return x?x.L:null};
 const nn1NgheSp = ()=>{const v=nn1().sp; return NGHE_SPEEDS.some(s=>s[0]===v)?v:0.8};
 const nn1NgheLv = id=>Math.min(3,nn1().l[id]||0);
@@ -56,16 +56,16 @@ function nn1NgheSetPlaying(){
 NN1_TAB.nghe = a=>{
   const k=a[0];
   if(k&&nn1NgheFind(k)) return nn1NgheLesson(k);
-  const only=/^[1-5]$/.test(k||'')?+k:0;
-  const units=NN1_UNITS.filter(u=>!only||u.n===only);
+  const only=nn1UnitArg(a);
+  const units=HP.UNITS.filter(u=>!only||u.n===only);
   return `<div class="stack">
   <div class="card"><h3>Nghe hội thoại</h3>
     <p class="small muted" style="margin:6px 0 0">Mỗi bài nghe 3 lượt: <b>1) ý chính</b> (script mở sau lượt này), <b>2) chi tiết</b>, <b>3) chép chính tả</b> từng câu. Bắt đầu bằng tốc độ chậm, quen dần rồi tăng lên tự nhiên. Đây là cách luyện tai cho phần thi nói: nghe hiểu giám khảo và bạn cặp.</p></div>
   ${units.map(u=>{
-    const list=(NN1_U[u.n]&&NN1_U[u.n].listening)||[];
-    return `<div class="card"><div class="row between"><h3>Unit ${u.n}: ${esc(u.t)}</h3>${only?`<a class="small" href="#/nn1/nghe">Tất cả Unit</a>`:`<a class="small" href="#/nn1/nghe/${u.n}">Chỉ Unit này</a>`}</div>
+    const list=(HP.U[u.n]&&HP.U[u.n].listening)||[];
+    return `<div class="card"><div class="row between"><h3>Unit ${u.n}: ${esc(u.t)}</h3>${only?`<a class="small" href="#/${HP.id}/nghe">Tất cả Unit</a>`:`<a class="small" href="#/${HP.id}/nghe/${u.n}">Chỉ Unit này</a>`}</div>
     ${list.length?list.map(L=>{const lv=nn1NgheLv(L.id);
-      return `<a class="task ${lv>=3?'done':''}" href="#/nn1/nghe/${L.id}"><span class="ck">${lv>=3?ICON.check:lv}</span><span style="flex:1;min-width:0"><b class="tt en">${esc(L.t)}</b><br><span class="small muted vi">${esc(L.vi||'')}</span></span><span class="tag ${lv>=3?'ok':''}">${lv}/3 lượt</span></a>`}).join('')
+      return `<a class="task ${lv>=3?'done':''}" href="#/${HP.id}/nghe/${L.id}"><span class="ck">${lv>=3?ICON.check:lv}</span><span style="flex:1;min-width:0"><b class="tt en">${esc(L.t)}</b><br><span class="small muted vi">${esc(L.vi||'')}</span></span><span class="tag ${lv>=3?'ok':''}">${lv}/3 lượt</span></a>`}).join('')
       :`<p class="small muted" style="margin:8px 0 0">Đang soạn.</p>`}
     </div>`}).join('')}
   ${only?nn1UnitEnd(only):''}
@@ -76,9 +76,9 @@ NN1_TAB.nghe = a=>{
 function nn1NgheLesson(id){
   const L=nn1NgheFind(id), N=nn1();
   if(NGHE.id!==id){NGHE.id=id; NGHE.tab=Math.min(3,nn1NgheLv(id)+1); NGHE.hide=false; NGHE.dict=null; nn1NgheStop()}
-  const un=NN1_UNITS.find(u=>NN1_U[u.n]&&NN1_U[u.n].listening&&NN1_U[u.n].listening.includes(L));
+  const un=HP.UNITS.find(u=>HP.U[u.n]&&HP.U[u.n].listening&&HP.U[u.n].listening.includes(L));
   return `<div class="stack">
-  <div class="card"><a class="small back" href="#/nn1/nghe/${un?un.n:''}">← Unit ${un?un.n:''}</a>
+  <div class="card"><a class="small back" href="#/${HP.id}/nghe/${un?un.n:''}">← Unit ${un?un.n:''}</a>
     <h2 class="en" style="margin:6px 0 0">${esc(L.t)}</h2><div class="muted vi">${esc(L.vi||'')}</div>
     <div class="small muted" style="margin-top:10px">Tốc độ đọc:</div>
     <div class="row" id="ng-sp" style="margin-top:6px">${nn1NgheSpHtml()}</div>
@@ -205,33 +205,35 @@ document.addEventListener('keydown',e=>{
 });
 
 /* =====================================================================
-   PHÁT ÂM THEO UNIT (tab "Theo Unit (NN1)" của trang Phát âm: #/pron/nn1, #/pron/nn1/<n>)
+   PHÁT ÂM THEO UNIT (tab "Theo Unit (Anh 1)"… của trang Phát âm: #/pron/nn1, #/pron/nn1/<n>)
    ===================================================================== */
-const nn1PronOf = n=>(NN1_U[n]&&NN1_U[n].pron)||null;
+const nn1PronOf = n=>(HP.U[n]&&HP.U[n].pron)||null;
 // Phần trong ngoặc (tình huống tiếng Việt, vd 'Did you? (bạn ngạc nhiên)') chỉ để hiện, máy không đọc.
 const nn1PronSay = t=>String(t).replace(/\s*\([^)]*\)/g,'').trim();
-PRON.nn1 = a=>{
+// Mỗi học phần có nội dung: một tab "Theo Unit" trong trang Phát âm.
+function nn1PronPage(a){
   const n=+a[0];
-  if(!(n>=1&&n<=5)) return `<div class="stack">
+  if(!HP.UNITS.some(u=>u.n===n)) return `<div class="stack">
   <div class="card"><h3>Phát âm theo Unit</h3><p class="small muted" style="margin:6px 0 0">Mỗi Unit có một bài phát âm riêng, gắn với nội dung học: quy tắc ngắn, từ/câu mẫu để nghe, rồi bài luyện có giải thích.</p></div>
-  <div class="card">${NN1_UNITS.map(u=>{const p=nn1PronOf(u.n);
-    return p?`<a class="task" href="#/pron/nn1/${u.n}"><span class="ck">${u.n}</span><span style="flex:1;min-width:0"><b class="tt">Unit ${u.n}: ${esc(p.t||u.pron)}</b><br><span class="small muted">${p.items.length} câu luyện</span></span></a>`
+  <div class="card">${HP.UNITS.map(u=>{const p=nn1PronOf(u.n);
+    return p?`<a class="task" href="#/pron/${HP.id}/${u.n}"><span class="ck">${u.n}</span><span style="flex:1;min-width:0"><b class="tt">Unit ${u.n}: ${esc(p.t||u.pron)}</b><br><span class="small muted">${p.items.length} câu luyện</span></span></a>`
       :`<div class="task"><span class="ck">${u.n}</span><span style="flex:1;min-width:0"><b class="tt">Unit ${u.n}: ${esc(u.pron||'')}</b><br><span class="small muted">Đang soạn</span></span></div>`}).join('')}</div></div>`;
-  const u=NN1_UNITS.find(x=>x.n===n), p=nn1PronOf(n);
-  if(!p) return `<div class="stack"><a class="small back" href="#/pron/nn1">← Các Unit</a>${nn1Soon('Phát âm Unit '+n)}</div>`;
+  const u=HP.UNITS.find(x=>x.n===n), p=nn1PronOf(n);
+  if(!p) return `<div class="stack"><a class="small back" href="#/pron/${HP.id}">← Các Unit</a>${nn1Soon('Phát âm Unit '+n)}</div>`;
   const intonation=p.items.some(it=>it[1].some(o=>/[↗↘]/.test(o)));
   return `<div class="stack">
-  <div class="card"><a class="small back" href="#/pron/nn1">← Các Unit</a><h2 style="margin:6px 0 0">Unit ${n}: ${esc(p.t)}</h2></div>
+  <div class="card"><a class="small back" href="#/pron/${HP.id}">← Các Unit</a><h2 style="margin:6px 0 0">Unit ${n}: ${esc(p.t)}</h2></div>
   <div class="card"><h3>Quy tắc</h3><ul style="margin:8px 0 0;padding-left:20px">${p.rule.map(r=>`<li style="margin-bottom:6px">${esc(r)}</li>`).join('')}</ul></div>
   <div class="card"><h3>Nghe mẫu</h3><p class="small muted" style="margin:4px 0 8px">Bấm loa để nghe, nhắc lại to.</p>
     ${p.items.map(it=>`<div class="row" style="flex-wrap:nowrap;padding:6px 0;border-top:1px dashed var(--line)">${sayBtn(nn1PronSay(it[0]))}${sayBtn(nn1PronSay(it[0]),0.6)}<span class="en" style="flex:1;min-width:0">${esc(it[0])}</span><span class="small muted">${esc(it[1][it[2]])}</span></div>`).join('')}</div>
   <div class="card"><h3>Bài luyện (${p.items.length} câu)</h3>
     ${intonation?`<div class="soft small" style="margin:8px 0">Giọng máy chỉ để tham khảo, có thể không thể hiện rõ ngữ điệu. Hãy dựa vào quy tắc ở trên để chọn.</div>`:''}
     <p class="small muted" style="margin:4px 0 10px">${esc(p.ask)}</p><button class="btn pri" data-act="nn1-pron-quiz" data-n="${n}">▶ Bắt đầu</button></div>
-  <div class="row"><a class="btn ghost" href="#/nn1/nghe/${n}">Nghe hội thoại Unit ${n}</a><a class="btn ghost" href="#/nn1">Về Ôn thi NN1</a></div>
+  <div class="row"><a class="btn ghost" href="#/${HP.id}/nghe/${n}">Nghe hội thoại Unit ${n}</a><a class="btn ghost" href="#/${HP.id}">Về Ôn thi NN</a></div>
   ${nn1UnitEnd(n)}
   </div>${quizCard()}`;
-};
+}
+NN_HP.filter(h=>h.UNITS).forEach(h=>{PRON[h.id]=a=>{nnChon(h); return nn1PronPage(a)}; PRON_TABS.push([h.id,'Theo Unit ('+h.t+')'])});
 ACT['nn1-pron-quiz'] = el=>{
   const n=+el.dataset.n, p=nn1PronOf(n); if(!p) return;
   launch(()=>({title:'Phát âm Unit '+n,

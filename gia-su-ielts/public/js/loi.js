@@ -407,7 +407,7 @@ const ICON = {
   moon:sv('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
   sun:sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   check:sv('<path d="M5 12l5 5L20 7"/>'),
-  nn1:sv('<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>'),
+  nn:sv('<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>'),
   start:sv('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.3 6L12 16.4 6.6 19.4l1.3-6L3.4 9.3l6-.7z"/>'),
 };
 const sayBtn = (t,rate)=>`<button class="say" data-act="say" data-t="${esc(t)}"${rate?` data-rate="${rate}"`:''} aria-label="Nghe">${ICON.sound}</button>`;
@@ -473,11 +473,11 @@ $('#modal').oncancel = e=>{e.preventDefault(); closeModal()}; // Esc
 $('#modal').onclose = e=>{if(!e.target.open) closeModal()}; // trình duyệt tự đóng; sự kiện đến trễ khi hộp đã mở lại thì bỏ qua
 
 const NAV = [['home','Trang chủ'],['pron','Phát âm'],['vocab','Từ vựng'],['practice','Luyện'],['progress','Tiến độ']];
-const EXTRA = [['nn1','Ôn thi NN1'],['start','Nhập môn'],['docs','Tài liệu'],['settings','Cài đặt']];
-const TITLES = {nn1:'Ôn thi NN1',start:'Nhập môn',home:'Trang chủ',pron:'Phát âm',vocab:'Từ vựng',practice:'Luyện tập',progress:'Tiến độ',docs:'Tài liệu',settings:'Cài đặt'};
+const EXTRA = [['nn','Ôn thi NN'],['start','Nhập môn'],['docs','Tài liệu'],['settings','Cài đặt']];
+const TITLES = {nn:'Ôn thi NN',start:'Nhập môn',home:'Trang chủ',pron:'Phát âm',vocab:'Từ vựng',practice:'Luyện tập',progress:'Tiến độ',docs:'Tài liệu',settings:'Cài đặt'};
 function renderNav(){
-  const link=([k,t])=>`<a href="#/${k}" data-nav="${k}">${ICON[k]}<span>${t}</span></a>`;
-  $('#side').innerHTML=`<div class="brand"><img src="/icon.svg" alt=""><div><b>Gia sư IELTS</b><span>Từ con số 0 đến band mục tiêu</span></div></div>${NAV.map(link).join('')}<div class="grow"></div>${EXTRA.map(link).join('')}`;
+  const link=([k,t])=>`<a href="#/${k==='nn'?HP.id:k}" data-nav="${k}" aria-label="${t}">${ICON[k]}<span>${t}</span></a>`;
+  $('#side').innerHTML=`<div class="brand"><img src="/icon.svg" alt=""><div><b>Gia sư IELTS</b><span>Từ con số 0 đến band mục tiêu</span></div></div>${NAV.map(link).join('')}<div class="grow"></div>${EXTRA.map(link).join('')}<hr><button id="gonBtn" class="gon-btn" data-act="gon"></button>`;
   $('#bnav').innerHTML=NAV.map(link).join('');
 }
 function renderTools(){
@@ -491,6 +491,10 @@ function applyPrefs(){
   document.body.classList.toggle('no-ipa',!s.ipa);
   document.body.classList.toggle('no-vi',!s.vi);
   $('meta[name=theme-color]').content=s.theme==='dark'?'#1C1517':'#E05A6D';
+  // Thu gọn thanh bên: sửa nút tại chỗ để không mất focus.
+  document.body.classList.toggle('gon',!!s.gon);
+  const g=$('#gonBtn');
+  if(g){g.textContent=s.gon?'»':'« Thu gọn'; g.setAttribute('aria-expanded',!s.gon); g.setAttribute('aria-label',s.gon?'Mở rộng thanh bên':'Thu gọn thanh bên')}
 }
 
 // ---------- điều hướng ----------
@@ -502,8 +506,9 @@ function render(){
   const parts=location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
   const p=PAGES[parts[0]]?parts[0]:'home';
   route={p,a:parts.slice(1)};
-  document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===p; a.classList.toggle('on',on); on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
-  $('#title').textContent=TITLES[p];
+  const muc=p.replace(/^nn\d+$/,'nn'); // #/nn1, #/nn2… chung một mục menu
+  document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===muc; a.classList.toggle('on',on); on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  $('#title').textContent=TITLES[muc];
   const v=$('#view'); v.classList.remove('view'); void v.offsetWidth; v.classList.add('view');
   v.innerHTML=PAGES[p](route.a);
   mount.splice(0).forEach(f=>f());
@@ -521,10 +526,12 @@ function veLaiCaiDat(){
 // Thanh tab cuộn ngang: đưa tab đang chọn vào giữa bằng scrollLeft (không dùng scrollIntoView để trang không nhảy);
 // còn tab phía sau thì thêm lớp .more để mép phải mờ dần.
 function centerTab(){
-  const tb=$('#view .tabs'), on=tb&&tb.querySelector('.on'); if(!tb) return;
-  if(on) tb.scrollLeft+=on.getBoundingClientRect().left-tb.getBoundingClientRect().left-(tb.clientWidth-on.offsetWidth)/2;
-  const fade=()=>tb.classList.toggle('more',tb.scrollLeft+tb.clientWidth<tb.scrollWidth-2);
-  tb.onscroll=fade; fade();
+  document.querySelectorAll('#view .tabs').forEach(tb=>{
+    const on=tb.querySelector('.on');
+    if(on) tb.scrollLeft+=on.getBoundingClientRect().left-tb.getBoundingClientRect().left-(tb.clientWidth-on.offsetWidth)/2;
+    const fade=()=>tb.classList.toggle('more',tb.scrollLeft+tb.clientWidth<tb.scrollWidth-2);
+    tb.onscroll=fade; fade();
+  });
 }
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]'), tra=giuFocus();
@@ -535,6 +542,13 @@ document.addEventListener('click',e=>{
 });
 ACT.say = el=>speak(el.dataset.t,{rate:+el.dataset.rate||0});
 ACT.close = closeModal;
+// .muot chỉ thêm khi bấm, để tải trang không chạy hiệu ứng.
+ACT.gon = ()=>{$('.app').classList.add('muot'); S.settings.gon=!S.settings.gon; save(); applyPrefs()};
+// Tooltip tên mục khi thu gọn: đặt ngang giữa icon, tính theo màn hình vì thanh bên có thể đang cuộn.
+for(const t of ['mouseover','focusin']) $('#side').addEventListener(t,e=>{
+  const a=e.target.closest('a'); if(!a) return;
+  const r=a.getBoundingClientRect(); a.lastElementChild.style.top=r.top+r.height/2+'px';
+});
 ACT['close-bg'] = (el,e)=>{if(e.target===el) closeModal()};
 const prefChanged = ()=>{save(); applyPrefs(); renderTools(); veLaiCaiDat()};
 ACT['tog-ipa'] = ()=>{S.settings.ipa=!S.settings.ipa; prefChanged()};

@@ -9,7 +9,7 @@ huong-dan/
   du-lieu.md                định dạng dữ liệu, cách thêm từ / bài mới
   ma-truy-cap.md            mã truy cập gia sư AI, trang /quan-tri/, KV, hạn mức
   deploy.md                 deploy Cloudflare, kiểm tra sau deploy, binding/secret
-  on-thi-nn1.md             trang Ôn thi NN1: đề cương, file, định dạng dữ liệu, tiến độ S.nn1
+  on-thi-nn1.md             trang Ôn thi NN: học phần Anh 1–6, đề cương, file, định dạng dữ liệu, tiến độ S.nn1
   de-xuat-cham-phat-am.md   đề xuất chấm phát âm thật (so dịch vụ, chi phí, việc cần làm); chưa làm
 tools/
   kiem-tra-tach.mjs         script kiểm tra (xem mục Kiểm tra)
@@ -43,8 +43,8 @@ gia-su-ielts/
       tien-do.js            PAGES.progress, sổ lỗi
       tai-lieu.js           PAGES.docs
       cai-dat.js            PAGES.settings, maCard (ô nhập mã truy cập gia sư AI)
-      nn1.js                PAGES.nn1 (Ôn thi NN1), tiến độ S.nn1, nút thi thử, nn1Home, nn1Quiz
-      nn1-nghe.js           NN1_TAB.nghe, PRON.nn1 (Phát âm theo Unit)
+      nn1.js                NN_HP, HP (học phần đang mở), PAGES.nn1… (Ôn thi NN), tiến độ S.nn1…, nút thi thử, nn1Home, nn1Quiz
+      nn1-nghe.js           NN1_TAB.nghe, PRON.nn1… (Phát âm theo Unit)
       nn1-noi.js            NN1_TAB.noi (tình huống, câu nối, thi nói thử)
       khoi-dong.js          vẽ giao diện lần đầu, kiểm tra AI, hướng dẫn lần đầu, register('/sw.js'); nhớ vị trí cuộn khi Back (`history.state`, `sessionStorage` khóa `giaSu.cuon`)
     sw.js                   service worker (cache để chạy offline)
@@ -100,8 +100,9 @@ Vì sao chạy được khi tách thành nhiều file:
 - `starterCard()` khai báo ở `nhap-mon.js` nhưng được `trang-chu.js` (nạp trước) gọi bên trong `PAGES.home`, tức là lúc vẽ trang chứ không phải lúc nạp, nên vẫn chạy đúng.
 - `ACT.lv` nằm ở `tu-vung.js` (vì nó đặt bộ lọc `VL` của Danh sách từ) nhưng được gọi từ các nút "Từ vựng →" trong bảng lộ trình ở trang **Tài liệu** (`tai-lieu.js`).
 - `nn1Home()` khai báo ở `nn1.js` nhưng được `PAGES.home` (`trang-chu.js`) gọi lúc vẽ trang.
-- `nn1-nghe.js` gán `PRON.nn1` lúc nạp (tab "Theo Unit (NN1)" có trong `PRON_TABS` của `phat-am.js`).
-- `loi.js` không dùng tên nào của các file trang.
+- `nn1-nghe.js` lúc nạp gán `PRON.nn1…` và thêm tab "Theo Unit (Anh 1)"… vào `PRON_TABS` của `phat-am.js`, mỗi học phần có nội dung một tab.
+- `loi.js` không dùng tên nào của các file trang lúc nạp. Ngoại lệ lúc chạy: `renderNav()` đọc `HP` (`nn1.js`) để link "Ôn thi NN" trỏ đúng học phần; `ACT['reset-ok']` (`cai-dat.js`) đọc `NN_HP`.
+- Cài đặt thêm (không nằm trong `DEFAULTS`): `S.settings.gon` (thu gọn thanh bên, từ 960px), `S.settings.nn` (học phần NN đã chọn, vd `'nn1'`).
 - Các nút trong giao diện gọi hàm qua `data-act="tên"` → `ACT['tên']`. Hành động dùng chung nằm ở `loi.js`, hành động riêng của trang nằm ở file trang đó.
 - Hộp thoại: `openModal(html)` / `closeModal()` (`loi.js`) dùng `<dialog id="modal">`. Hộp đang mở mà gọi lại thì chỉ thay nội dung. Nội dung phải có `h2` hoặc dòng `.muted` đầu tiên: đó là tên hộp và là chỗ nhận focus. `#toast` được chuyển vào trong hộp lúc mở, trả ra `body` lúc đóng.
 - Giữ focus khi vẽ lại bằng `innerHTML`: `render()`, `renderTools()` và bộ nghe click chung đã gọi `giuFocus()`, tìm lại nút theo `id`, `data-*`, `href`, `name`, `type`. Nút mới cần một trong các dấu hiệu đó; chỗ vẽ lại ngoài ba nơi trên thì tự gọi `const tra=giuFocus(); …; tra()`.
@@ -116,7 +117,7 @@ Vì sao chạy được khi tách thành nhiều file:
 
 ## Service worker (`public/sw.js`)
 
-- `CACHE` (hiện là `gia-su-ielts-v13`): khi activate, xóa mọi cache có tên khác.
+- `CACHE` (hiện là `gia-su-ielts-v14`): khi activate, xóa mọi cache có tên khác.
 - `SHELL`: các file lưu sẵn lúc cài, đường dẫn tuyệt đối. Phải khớp các `<link>`/`<script src>` trong `index.html` cộng `/`, `/index.html`.
 - Trang chính (navigate) và file `.js`/`.css`: ưu tiên mạng nhưng **chờ tối đa 3 giây**. Quá 3 giây hoặc mất mạng thì trả bản đã lưu; fetch vẫn chạy tiếp ở nền (`e.waitUntil`) để cập nhật bản lưu. Chưa có bản lưu (lần đầu mở) thì tiếp tục chờ mạng. js/css mà máy chủ trả lỗi cũng dùng bản đã lưu. **Chỉ lưu vào `/index.html` khi đường dẫn là `/` hoặc `/index.html`**.
 - File khác cùng nguồn (icon, manifest…): **có bản lưu thì trả ngay**, đồng thời tải bản mới ở nền và cập nhật bản lưu (`e.waitUntil`). Chưa có bản lưu thì lấy từ mạng.

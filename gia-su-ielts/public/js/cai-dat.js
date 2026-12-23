@@ -59,11 +59,11 @@ document.addEventListener('change',e=>{
 ACT['xem-hd'] = ()=>showOnboard(0);
 ACT['check-ai'] = ()=>{toast('Đang kiểm tra kết nối…'); checkAI()};
 ACT.reset = ()=>openModal(`<h2 style="padding-right:40px">Xóa toàn bộ tiến độ?</h2><p class="muted">Tiến độ, từ đã học, lịch ôn, sổ lỗi, câu nháp và thẻ gia sư soạn trên thiết bị này sẽ mất, không thể hoàn tác. Cài đặt, giọng đọc và mã truy cập được giữ lại.</p><div class="row"><button class="btn pri" data-act="reset-ok">Xóa tiến độ</button><button class="btn ghost" data-act="close">Thôi</button></div>`);
-// Giữ cài đặt, cờ đã xem hướng dẫn và phần người học tự nhập của NN1 (nn1() tự bù trường thiếu).
+// Giữ cài đặt, cờ đã xem hướng dẫn và phần người học tự nhập của từng học phần NN (nn1() tự bù trường thiếu).
 // Làm rỗng S trước khi tải lại: lúc rời trang, pagehide gọi save() nên chỉ xóa khóa thì tiến độ cũ bị ghi lại.
 ACT['reset-ok'] = ()=>{
-  const {settings,onboarded,nn1:n}=S;
+  const {settings,onboarded}=S, nn=NN_HP.map(h=>[h.id,S[h.id]]).filter(x=>x[1]);
   for(const k in S) delete S[k];
-  Object.assign(S,{settings,onboarded}); if(n) S.nn1={date:n.date,cc:n.cc,gk:n.gk,sp:n.sp};
+  Object.assign(S,{settings,onboarded}); nn.forEach(([k,n])=>S[k]={date:n.date,cc:n.cc,gk:n.gk,sp:n.sp});
   save(); location.reload();
 };

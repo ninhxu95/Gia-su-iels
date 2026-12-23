@@ -1,6 +1,20 @@
-# Ôn thi Ngoại ngữ 1 (NN1)
+# Ôn thi NN (Anh 1 → Anh 6)
 
-Trang `#/nn1` dành cho sinh viên K48 Y khoa ôn học phần Ngoại ngữ 1 (Pre-intermediate, A2–B1). App chỉ để **học và luyện**. Thi thử cuối kỳ làm trên web Luyện đề HMTU (link ngoài), app không chạy đề thi.
+Mục "Ôn thi NN" trên thanh bên, hiện có Anh 1 (NN1). Trang `#/nn1` dành cho sinh viên K48 Y khoa ôn học phần Ngoại ngữ 1 (Pre-intermediate, A2–B1). App chỉ để **học và luyện**. Thi thử cuối kỳ làm trên web Luyện đề HMTU (link ngoài), app không chạy đề thi.
+
+## Học phần và cách thêm Anh 2…6
+
+`js/nn1.js` có mảng `NN_HP`, mỗi học phần một dòng, `id` là `nn1`…`nn6`. Dòng chưa có `UNITS` hiện tab mờ "Sắp có", không bấm được. Học phần đang mở là biến `HP`; lựa chọn lưu ở `S.settings.nn` (không còn nội dung thì về Anh 1). Ba file `js/nn1*.js` dùng chung cho mọi học phần (đọc dữ liệu qua `HP`, giữ tên hàm `nn1…`), nên thêm học phần **không phải sửa logic**:
+
+1. Tạo `data/nn2.js`, `data/nn2-u1.js`…, cùng định dạng với NN1, tên hằng đổi thành `NN2_…` (`NN2_EXAM_URL`, `NN2_EXAM_NAME`, `NN2_UNITS`, `NN2_U`, `NN2_PLAN`, `NN2_PHRASES`, `NN2_MOCK`, `NN2_MED`). Link trong `NN2_PLAN` viết `#/nn2/…`, `#/pron/nn2/<n>`.
+2. Thêm thẻ `<script>` vào `index.html` trước `js/loi.js`, thêm file vào `SHELL` và tăng `CACHE` trong `sw.js`, cập nhật bảng thứ tự nạp trong `cau-truc.md`.
+3. Điền dòng `nn2` trong `NN_HP`:
+   `{id:'nn2',t:'Anh 2',ten:'Ngoại ngữ 2',EXAM_URL:NN2_EXAM_URL,EXAM_NAME:NN2_EXAM_NAME,UNITS:NN2_UNITS,U:NN2_U,PLAN:NN2_PLAN,PHRASES:NN2_PHRASES,MOCK:NN2_MOCK,MED:NN2_MED}`
+   Mọi trường đều bắt buộc. Chưa có nội dung thì để `EXAM_URL:''`, `EXAM_NAME:''`, `U:{}`, `PHRASES:[]`, `MOCK:[]`, `MED:{roots:[],prefixes:[],suffixes:[],lessons:[]}`. Riêng `PLAN` phải có ít nhất một buổi, để rỗng thì Trang chủ ghi "Đã học đủ 0 buổi".
+
+Tiến độ tự vào `S.nn2` (cùng cấu trúc `S.nn1`). Từ trong `vocab` phải có trong `WORD_LISTS`.
+
+Giới hạn: cấu trúc đề (CLO, 40 câu), công thức điểm trong tab Thi thử và `NOI_CRIT` đang dùng chung cho mọi học phần; học phần có đề khác thì phải tách thêm vào `NN_HP`. `tools/kiem-tra-nn1.mjs` chỉ kiểm tra dữ liệu Anh 1.
 
 ## Đề cương tóm tắt
 
@@ -16,13 +30,15 @@ Trang `#/nn1` dành cho sinh viên K48 Y khoa ôn học phần Ngoại ngữ 1 (
 | `data/nn1.js` | `NN1_EXAM_URL`, `NN1_EXAM_NAME`, `NN1_UNITS`, `const NN1_U = {}`, `NN1_PLAN` (14 buổi), `NN1_PHRASES` (câu nối), `NN1_MOCK` (kịch bản thi nói thử) |
 | `data/nn1-u1.js` … `nn1-u5.js` | `NN1_U[n] = {vocab, grammar, reading, listening, pron, speaking}`. **`nn1-u1.js` là mẫu đầy đủ** |
 | `data/nn1-y.js` | `NN1_MED = {roots, prefixes, suffixes, lessons}` |
-| `js/nn1.js` | `PAGES.nn1`, `NN1_TABS`, `NN1_TAB`, tiến độ `nn1()`, `nn1ExamBtn()`, `nn1Home()`, `nn1Quiz()`; tab Lộ trình, Thi thử, Ngữ pháp, Từ vựng, Đọc, Thuật ngữ Y |
-| `js/nn1-nghe.js` | `NN1_TAB.nghe`; `PRON.nn1` (tab "Theo Unit (NN1)" trong trang Phát âm) |
+| `js/nn1.js` | `NN_HP`, `HP`, `nnChon()`, `nnTabs()`, `PAGES.nn1`…, `NN1_TABS`, `NN1_TAB`, tiến độ `nn1()`, `nn1ExamBtn()`, `nn1Home()`, `nn1Quiz()`; tab Lộ trình, Thi thử, Ngữ pháp, Từ vựng, Đọc, Thuật ngữ Y |
+| `js/nn1-nghe.js` | `NN1_TAB.nghe`; `PRON.nn1`… (tab "Theo Unit (Anh 1)" trong trang Phát âm) |
 | `js/nn1-noi.js` | `NN1_TAB.noi`: tình huống, câu nối, thi nói thử |
 
 Thứ tự nạp: các file `data/nn1*.js` đứng sau `data/nhap-mon.js`, trong đó `data/nn1.js` phải nạp trước `nn1-u*.js` vì chúng gán vào `NN1_U`. Các file `js/nn1*.js` đứng sau `js/cai-dat.js`, trước `js/khoi-dong.js`. `nn1-nghe.js` cần `PRON` của `js/phat-am.js` nên phải nạp sau file đó.
 
 ## Đường dẫn
+
+Học phần khác dùng cùng các đường dẫn với `nn2`, `nn3`…
 
 - `#/nn1/<tab>`: `lo-trinh`, `ngu-phap`, `tu-vung`, `doc`, `nghe`, `noi`, `y`, `thi-thu`.
 - `#/nn1/<tab>/<n>`: chỉ Unit n (1–5), ví dụ `#/nn1/doc/1`.
@@ -66,7 +82,7 @@ Câu có chỗ trống `___` thì sổ lỗi ghi cả câu đã điền: câu sa
 Ngoại lệ không qua `nn1Quiz`:
 - Tab Nghe: câu ý chính, chi tiết gọi `launch()` trực tiếp (vì phải ghi số lượt `l[id]`, không ghi điểm); chỉ ghi `stat('listening')`, không ghi sổ lỗi. Lượt 1, 2 xong khi làm hết bộ câu; lượt 3 xong khi đã Kiểm tra mọi câu chép chính tả (câu sai vẫn vào sổ lỗi `vocab`).
 - Chép chính tả so từng từ: bỏ dấu câu, không phân biệt hoa thường, gạch nối tách thành hai từ (first-year = first year), okay = OK; dấu nháy phải gõ đúng (I'm, không phải Im). Vì vậy trong lời hội thoại **số viết bằng chữ** (fifteen, Room twelve), tên riêng viết thống nhất với bản dịch (Sa Pa).
-- Bài phát âm theo Unit (`PRON.nn1`): ghi `stat('pron')`, câu sai `addMistake('pron', …)`, xong bài gọi `complete('pron')` (đánh dấu việc Phát âm hôm nay). Máy đọc câu đầu của item sau khi bỏ phần trong ngoặc `( )` (`nn1PronSay`), nên tình huống tiếng Việt đặt trong ngoặc chỉ để hiện.
+- Bài phát âm theo Unit (`PRON.nn1`…): ghi `stat('pron')`, câu sai `addMistake('pron', …)`, xong bài gọi `complete('pron')` (đánh dấu việc Phát âm hôm nay). Máy đọc câu đầu của item sau khi bỏ phần trong ngoặc `( )` (`nn1PronSay`), nên tình huống tiếng Việt đặt trong ngoặc chỉ để hiện.
 - Thẻ lật "Luyện tách thành tố" (tab Thuật ngữ Y) và bộ câu Từ vựng theo Unit (`grade(w, ok)`) cũng gọi `launch()` trực tiếp.
 
 ## Quy tắc soạn nội dung (bắt buộc cho mọi subagent)

@@ -87,7 +87,23 @@ main{max-width:1000px;margin:0 auto;padding:18px calc(env(safe-area-inset-right)
   .m-only{display:none}
   main{padding:26px 30px 80px}
   .top{padding-left:30px;padding-right:30px}
+  /* thanh bên: nút thu gọn; khi thu gọn (body.gon) chỉ còn cột icon */
+  .side{overflow-y:auto;z-index:25} /* z-index: tooltip phải nằm trên .top */
+  .side>*{flex:none}
+  .side .grow{flex:1}
+  .side hr{width:100%;margin:8px 0 6px;border:0;border-top:1px solid var(--line)}
+  .gon-btn{min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--tx2) 10%,var(--card));color:var(--tx);cursor:pointer}
+  .gon .app{grid-template-columns:calc(76px + env(safe-area-inset-left)) minmax(0,1fr)}
+  .gon .side{align-items:center;padding-left:env(safe-area-inset-left);padding-right:0}
+  .gon .brand{padding-left:0;padding-right:0}
+  .gon .brand div{display:none}
+  .gon .side a{width:48px;height:48px;padding:0;justify-content:center;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh)}
+  .gon .side a.on{background:var(--pink);border-color:var(--pink)}
+  /* tooltip: fixed để khung cuộn của .side không cắt mất; top đặt trong loi.js (cạnh ACT.gon) */
+  .gon .side a span{position:fixed;left:calc(72px + env(safe-area-inset-left));transform:translateY(-50%);visibility:hidden;pointer-events:none;white-space:nowrap;padding:5px 10px;border-radius:8px;background:var(--tx);color:var(--bg);font-size:15px;font-weight:400}
+  .gon .side a:hover span,.gon .side a:focus-visible span{visibility:visible}
 }
+@media(min-width:960px) and (prefers-reduced-motion:no-preference){.app.muot{transition:grid-template-columns .22s ease}}
 
 /* ---------- thành phần ---------- */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh)}
@@ -116,6 +132,11 @@ main{max-width:1000px;margin:0 auto;padding:18px calc(env(safe-area-inset-right)
 .tabs a{flex:none;display:flex;align-items:center;min-height:44px;text-decoration:none;color:var(--tx);border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:15.5px}
 .tabs a.on{background:var(--p);border-color:var(--p);color:var(--p-ink);font-weight:700}
 .tabs.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)} /* còn tab phía sau: mờ dần mép phải */
+.tabs.hp{margin-bottom:10px}
+.tabs.hp a{border-radius:12px}
+.tabs.hp a.on{background:var(--pink);border-color:var(--p);color:var(--pd)}
+.tabs.hp a[aria-disabled]{background:transparent;border-style:dashed;color:var(--tx2);cursor:default}
+.tabs.hp small{margin-left:6px;font-size:12.5px}
 .field{display:flex;flex-direction:column;gap:5px}
 .field label{font-size:14.5px;color:var(--tx2)}
 input[type=text],input[type=search],input[type=number],select,textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;font-size:17px;min-height:46px;outline:none}
