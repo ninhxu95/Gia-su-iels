@@ -104,6 +104,7 @@ Vì sao chạy được khi tách thành nhiều file:
 - `loi.js` không dùng tên nào của các file trang lúc nạp. Ngoại lệ lúc chạy: `renderNav()` đọc `HP` (`nn1.js`) để link "Ôn thi NN" trỏ đúng học phần; `ACT['reset-ok']` (`cai-dat.js`) đọc `NN_HP`.
 - Cài đặt thêm (không nằm trong `DEFAULTS`): `S.settings.gon` (thu gọn thanh bên, từ 960px), `S.settings.nn` (học phần NN đã chọn, vd `'nn1'`).
 - Các nút trong giao diện gọi hàm qua `data-act="tên"` → `ACT['tên']`. Hành động dùng chung nằm ở `loi.js`, hành động riêng của trang nằm ở file trang đó.
+- Hai tab cùng mở: `dongBo()` (`loi.js`) nạp lại `S` khi tab khác vừa lưu (sự kiện `storage`, hoặc lúc tab hiện lại), rồi `render()` nếu `dangLamDo()` trả false. Vì vậy **không giữ tham chiếu vào phần con của `S`** qua nhiều lượt bấm: tìm lại theo id hoặc khóa. Trang có thêm việc dở mà `render()` làm mất thì thêm dấu hiệu vào `dangLamDo()`.
 - Hộp thoại: `openModal(html)` / `closeModal()` (`loi.js`) dùng `<dialog id="modal">`. Hộp đang mở mà gọi lại thì chỉ thay nội dung. Nội dung phải có `h2` hoặc dòng `.muted` đầu tiên: đó là tên hộp và là chỗ nhận focus. `#toast` được chuyển vào trong hộp lúc mở, trả ra `body` lúc đóng.
 - Giữ focus khi vẽ lại bằng `innerHTML`: `render()`, `renderTools()` và bộ nghe click chung đã gọi `giuFocus()`, tìm lại nút theo `id`, `data-*`, `href`, `name`, `type`. Nút mới cần một trong các dấu hiệu đó; chỗ vẽ lại ngoài ba nơi trên thì tự gọi `const tra=giuFocus(); …; tra()`.
 

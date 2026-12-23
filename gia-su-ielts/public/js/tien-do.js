@@ -42,5 +42,5 @@ function showMR(){
   <div class="qq">${m.wrong?`<div class="en" style="font-size:20px"><mark class="bad">${esc(m.wrong)}</mark></div>`:''}<span class="big" style="font-size:28px">${esc(m.right)}</span><div style="margin:10px 0">${sayBtn(mistakeSay(m))} ${slowBtn(mistakeSay(m))}</div><p>${esc(m.note)}</p></div>
   <div class="opts"><button class="opt" data-act="mr" data-ok="0">Chưa nhớ</button><button class="opt ok" data-act="mr" data-ok="1">Đã nhớ ✓</button></div>`);
 }
-ACT.mr = el=>{if(el.dataset.ok==='1'){MR.list[MR.i].done=true; save()} MR.i++; showMR()};
+ACT.mr = el=>{if(el.dataset.ok==='1'){const m=S.mistakes.find(x=>x.id===MR.list[MR.i].id); if(m) m.done=true; save()} MR.i++; showMR()};
 ACT['m-done'] = el=>{const m=S.mistakes.find(x=>x.id===el.dataset.id); if(m){m.done=!m.done; save(); render()}};

@@ -57,15 +57,36 @@ const KEY = 'giaSuIELTS.v1';
 const DEFAULTS = {settings:{band:'6.0',months:12,level:'Pre-A1',accent:'en-GB',voice:'',rate:0.8,theme:'light',ipa:true,vi:true},
   onboarded:false,starter:{},pronDone:{},words:{},aiCards:{},mistakes:[],stats:{},minutes:{},days:[],today:{},drafts:{}};
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
-const saved = load();
-const S = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), saved, {settings:{...DEFAULTS.settings,...(saved.settings||{})}});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Không lưu được tiến độ (bộ nhớ trình duyệt đầy hoặc bị chặn).')}}
+const dungS = d=>Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), d, {settings:{...DEFAULTS.settings,...(d.settings||{})}});
+const S = dungS(load());
+let banLuu = JSON.stringify(S); // bản tab này đọc hoặc ghi gần nhất, để biết tab khác có lưu gì mới không
+function save(){try{const t=JSON.stringify(S); localStorage.setItem(KEY,t); banLuu=t}catch(e){toast('Không lưu được tiến độ (bộ nhớ trình duyệt đầy hoặc bị chặn).')}}
 // Lưu gộp: nhiều lần gọi gần nhau chỉ ghi localStorage một lần, sau 500ms (dùng cho chỗ gọi dày: gõ phím, đếm phút).
 // Khi ẩn trang hoặc rời trang thì hủy hẹn giờ và lưu ngay để không mất dữ liệu.
 let saveTimer=null;
 function saveSoon(){clearTimeout(saveTimer); saveTimer=setTimeout(()=>{saveTimer=null; save()},500)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(saveTimer); saveTimer=null; save()}});
 addEventListener('pagehide',()=>{clearTimeout(saveTimer); saveTimer=null; save()});
+// Hai tab cùng mở: tab khác vừa lưu thì nạp lại S, nếu không lần lưu sau của tab này sẽ ghi đè mất tiến độ của tab kia.
+// Nghe thêm lúc tab hiện lại, vì điện thoại có thể tạm dừng tab nền nên sự kiện storage không tới.
+addEventListener('storage',e=>{if(e.key===KEY) dongBo()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible') dongBo()});
+function dongBo(){
+  let t, d;
+  try{t=localStorage.getItem(KEY); d=JSON.parse(t)}catch(e){return}
+  if(!d||t===banLuu) return; // khóa bị xóa hoặc hỏng: giữ tiến độ đang có trong tab này
+  banLuu=t;
+  for(const k in S) delete S[k];
+  Object.assign(S,dungS(d));
+  const o=document.activeElement;
+  if(saveTimer&&o.matches('input,textarea')) o.dispatchEvent(new Event('input')); // chữ vừa gõ chưa kịp lưu: ghi lại vào S mới
+  applyPrefs(); renderTools();
+  if(!dangLamDo()) render(); // đang làm dở thì chỉ nạp số liệu, trang tự vẽ lại khi chuyển trang
+}
+// Trang đang có việc mà render() sẽ làm mất: bài trắc nghiệm, micro, hộp thoại, thi nói thử, đang phát hội thoại,
+// gia sư đang trả lời hoặc đã trả lời, chữ gõ dở.
+const dangLamDo = ()=>!!(Q||MIC||$('#modalT')||$('#noi-clock,#ng-play:not(.pri),#view .loading,#view .aibox:not(:empty)')
+  ||[...document.querySelectorAll('#view input,#view textarea')].some(x=>x.value!==x.defaultValue));
 
 const card = w=>Object.assign({}, WMAP[String(w).toLowerCase()], DMAP[w], S.aiCards[w]);
 const learnedCount = lv=>WORDS.filter(w=>(!lv||w.lv===lv) && (S.words[w.w]?.s>=LEARNED_AT)).length;
