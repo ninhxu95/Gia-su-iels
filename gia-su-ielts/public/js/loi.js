@@ -622,6 +622,7 @@ ACT.check = b=>{
 // ---------- bộ máy câu hỏi dùng chung ----------
 // item: {q, opts[], ans, say?, auto?, explain?, sayAfter?} hoặc thẻ lật {flip:true, q, back, ans:1}
 // onAnswer(item, ok, j): j là chỉ số phương án người học bấm.
+// can (tùy chọn): số câu đúng cần để đạt. tiep() (tùy chọn): bài kế tiếp, trả '#/…' hoặc thuộc tính nút 'data-act="…"'; không có thì lấy viecTiep().
 let Q = null;
 function launch(make){
   const c=make();
@@ -631,6 +632,12 @@ function launch(make){
   renderQuiz(); speakItem();
   box.scrollIntoView({behavior:'smooth',block:'start'});
 }
+// Việc hôm nay chưa xong đầu tiên, bỏ trang đang mở, việc đặt câu khi chưa dùng được gia sư AI và việc ôn khi không có từ đến hạn.
+function viecTiep(){
+  const t=today(), go=k=>k.k==='rot'?rotToday().go:k.k==='pron'?pronGo():k.go;
+  const k=TASKS.find(k=>!t.done[k.k]&&go(k)!==location.hash&&(k.k!=='sent'||AIST.s==='ok')&&(k.k!=='review'||dueWords().length));
+  return k&&go(k);
+}
 function speakItem(){const it=Q&&Q.items[Q.i]; if(it&&it.auto) speak(it.say)}
 function renderQuiz(){
   const box=$('#quiz'); if(!box||!Q) return;
@@ -638,8 +645,10 @@ function renderQuiz(){
   const n=Q.items.length;
   if(Q.i>=n){
     if(!Q.ended){Q.ended=true; Q.onDone&&Q.onDone(Q.score,n)}
-    const pct=Math.round(Q.score/n*100);
-    box.innerHTML=`<div class="qq" tabindex="-1"><div style="font-size:56px">${pct>=80?'🏆':pct>=50?'👏':'🌱'}</div><h2>${Q.score}/${n} câu đúng</h2><p class="muted">${pct>=80?'Xuất sắc! Giữ phong độ nhé.':pct>=50?'Khá lắm! Câu sai đã được ghi vào sổ lỗi.':'Không sao — nghe lại vài lần rồi làm lại nhé.'}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="q-again">Làm lại</button><a class="btn ghost" href="#/home">Về trang chủ</a></div></div>`;
+    const pct=Math.round(Q.score/n*100), dat=Q.can==null||Q.score>=Q.can, go=(Q.tiep&&Q.tiep())||viecTiep();
+    const nut=(c,html)=>`class="btn ${c?'pri':'ghost'}" ${html}`; // c: nút chính
+    const tiep=go?(go[0]==='#'?`<a ${nut(dat,`href="${go}"`)}>Bài tiếp →</a>`:`<button ${nut(dat,go)}>Bài tiếp →</button>`):'', lai=`<button ${nut(!dat,'data-act="q-again"')}>Làm lại</button>`;
+    box.innerHTML=`<div class="qq" tabindex="-1"><div style="font-size:56px">${pct>=80?'🏆':pct>=50?'👏':'🌱'}</div><h2>${Q.score}/${n} câu đúng</h2>${Q.can==null?'':`<p style="margin:0 0 6px"><span class="tag ${dat?'ok':'gold'}">${dat?'✓ Đạt':'Chưa đạt'}</span> Cần ${Q.can}/${n} để đạt.</p>`}<p class="muted">${pct>=80?'Xuất sắc! Giữ phong độ nhé.':pct>=50?'Khá lắm! Câu sai đã được ghi vào sổ lỗi.':'Không sao — nghe lại vài lần rồi làm lại nhé.'}</p><div class="row" style="justify-content:center">${dat?tiep+lai:lai+tiep}<a ${nut(dat&&!go,'href="#/home"')}>Về trang chủ</a></div></div>`;
     return vaoQuiz();
   }
   const it=Q.items[Q.i], ans=Q.picked!=null;

@@ -11,15 +11,19 @@ const IPA_FLAT = Object.values(IPA_CHART).flat();
 const levelNote = (min,what)=>lvIdx()<min?`<div class="soft small" style="margin-bottom:14px">💡 Phần ${what} hợp hơn khi bạn đã ở cấp ${LEVELS[min]}. Người mới nên học <a href="${pronGo()}">lộ trình phát âm</a> trước.</div>`:'';
 
 // ---- lộ trình 10 bài ----
+const PRON_CAN = 6; // số câu đúng (trên 8) để qua bài
+// Thẻ danh sách bài và số bài đã xong; vẽ riêng để cập nhật ngay khi làm xong bài nghe.
+function pronList(cur){
+  const doneN=PRON_LESSONS.filter((_,i)=>S.pronDone[i]).length;
+  return `<div class="row between"><h3>Lộ trình phát âm</h3><span class="tag ${doneN===PRON_LESSONS.length?'ok':''}">${doneN}/${PRON_LESSONS.length}</span></div>
+    <p class="small muted" style="margin:4px 0 8px">Mỗi bài 5 phút: nghe mẫu → nhắc lại → làm bài nghe. Đạt từ ${PRON_CAN}/8 là qua bài.</p>
+    ${SR?`<p class="small muted" style="margin:0 0 8px">${ICON.mic} Nói thử: máy kiểm tra xem có nhận ra đúng từ bạn nói không, chưa chấm từng âm. Nên kết hợp nghe mẫu và tự so.</p>`:''}
+    ${PRON_LESSONS.map((l,i)=>`<a class="task ${S.pronDone[i]?'done':''}" href="#/pron/path/${i}" style="${i===cur?'background:var(--pink);border-radius:12px;padding-left:8px':''}"><span class="ck">${S.pronDone[i]?ICON.check:i+1}</span><span class="ipaf tt">${l.t}</span>${S.pronDone[i]?`<span class="min">${S.pronDone[i]}/8</span>`:''}</a>`).join('')}`;
+}
 PRON.path = a=>{
   const cur=a[0]!=null&&PRON_LESSONS[+a[0]]?+a[0]:(nextLesson()??0), L=PRON_LESSONS[cur];
-  const doneN=PRON_LESSONS.filter((_,i)=>S.pronDone[i]).length;
   return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start">
-  <div class="card"><div class="row between"><h3>Lộ trình phát âm</h3><span class="tag ${doneN===PRON_LESSONS.length?'ok':''}">${doneN}/${PRON_LESSONS.length}</span></div>
-    <p class="small muted" style="margin:4px 0 8px">Mỗi bài 5 phút: nghe mẫu → nhắc lại → làm bài nghe. Đạt từ 6/8 là qua bài.</p>
-    ${SR?`<p class="small muted" style="margin:0 0 8px">${ICON.mic} Nói thử: máy kiểm tra xem có nhận ra đúng từ bạn nói không, chưa chấm từng âm. Nên kết hợp nghe mẫu và tự so.</p>`:''}
-    ${PRON_LESSONS.map((l,i)=>`<a class="task ${S.pronDone[i]?'done':''}" href="#/pron/path/${i}" style="${i===cur?'background:var(--pink);border-radius:12px;padding-left:8px':''}"><span class="ck">${S.pronDone[i]?ICON.check:i+1}</span><span class="ipaf tt">${l.t}</span>${S.pronDone[i]?`<span class="min">${S.pronDone[i]}/8</span>`:''}</a>`).join('')}
-  </div>
+  <div class="card" id="pronList">${pronList(cur)}</div>
   <div class="stack">
     <div class="card"><div class="small muted">Bài ${cur+1}</div><h2 class="ipaf" style="font-size:24px">${L.t}</h2></div>
     ${L.s.map((sym,k)=>{const info=IPA_FLAT.find(x=>x[0]===sym)||[sym,'','']; return `<div class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ipaf" style="font-size:40px;color:var(--pd);line-height:1">/${sym}/</span><div style="flex:1">${info[2]}</div></div>
@@ -30,10 +34,10 @@ PRON.path = a=>{
 };
 ACT['lesson-quiz'] = el=>{
   const i=+el.dataset.i, L=PRON_LESSONS[i];
-  launch(()=>({title:'Bài '+(i+1),
+  launch(()=>({title:'Bài '+(i+1), can:PRON_CAN, tiep:()=>PRON_LESSONS[i+1]?'#/pron/path/'+(i+1):'#/pron/quiz',
     items:shuffle(L.w).map(([w,ipa,k])=>({q:'<span class="muted">Từ vừa nghe có âm nào?</span>',opts:L.s.map(x=>`<span class="ipaf">/${x}/</span>`),ans:k,say:w,auto:true,w,sym:L.s[k],explain:`<b class="en">${w}</b> <span class="ipaf">${ipa}</span>`})),
     onAnswer:(it,ok)=>{stat('pron',ok); if(!ok) addMistake('pron',it.w,'/'+it.sym+'/',`Từ "${it.w}" có âm /${it.sym}/`,it.w)},
-    onDone:score=>{if(score>=6){S.pronDone[i]=Math.max(S.pronDone[i]||0,score); save(); complete('pron')} else toast('Cần đúng từ 6/8 để qua bài. Nghe lại mẫu rồi làm lại nhé!',4000)}}));
+    onDone:score=>{if(score<PRON_CAN) return; S.pronDone[i]=Math.max(S.pronDone[i]||0,score); save(); $('#pronList').innerHTML=pronList(i); complete('pron')}}));
 };
 
 PRON.ipa = ()=>`<div class="card" id="ipaInfo" style="position:sticky;top:calc(env(safe-area-inset-top) + 66px);z-index:5"><b>Bấm vào một âm để nghe từ ví dụ.</b> <span class="muted">Chấm vàng = âm người Việt hay nhầm.</span></div>

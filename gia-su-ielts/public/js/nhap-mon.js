@@ -25,6 +25,7 @@ ACT['level-up'] = ()=>{S.settings.level='A1'; save(); toast('Chúc mừng! Bạn
 
 const START_TABS = [['steps','Các bước'],['alphabet','Bảng chữ cái'],['spell','Đánh vần'],['words','Từ đầu tiên']];
 const START = {};
+const preDem = list=>{const seen=list.filter(w=>S.words[w.w]).length; return `<span class="tag ${seen===list.length?'ok':''}">${seen}/${list.length}</span>`}; // số từ đã học của một nhóm
 PAGES.start = a=>{const t=START[a[0]]?a[0]:'steps'; return tabs('start',START_TABS,t)+START[t]()};
 
 START.steps = ()=>`<div class="stack">${starterCard()}
@@ -47,7 +48,7 @@ ACT.abc = el=>{
   el.classList.add('sel'); el.setAttribute('aria-pressed','true');
   $('#abcInfo').innerHTML=`<div class="row" style="flex-wrap:nowrap"><span class="en" style="font-size:44px;color:var(--pd);line-height:1">${L}${L.toLowerCase()}</span><div style="flex:1"><span class="ipaf">${ipa}</span> · <b class="en">${w}</b><div class="small">${tip||'Đọc giống cách viết IPA bên cạnh.'}</div></div>${sayBtn(letterSay(L))}${checkBtn(w)}</div>`;
 };
-ACT['abc-quiz'] = ()=>launch(()=>({title:'Nghe chữ cái',
+ACT['abc-quiz'] = ()=>launch(()=>({title:'Nghe chữ cái', can:8, tiep:()=>'#/start/spell',
   items:pick(ALPHABET,10).map(([L,ipa])=>{const all=shuffle([L,...pick(ALPHABET.filter(x=>x[0]!==L).map(x=>x[0]),3)]); return {q:'<span class="muted">Bạn nghe thấy chữ nào?</span>',opts:all.map(x=>`<span class="en" style="font-size:26px">${x}</span>`),ans:all.indexOf(L),say:letterSay(L),auto:true,L,explain:`Chữ <b class="en">${L}</b> đọc là <span class="ipaf">${ipa}</span>`}}),
   onAnswer:(it,ok)=>{stat('pron',ok); if(!ok) addMistake('pron','','Chữ '+it.L,'Nghe nhầm tên chữ cái',letterSay(it.L))},
   onDone:score=>{S.starter.alphabet=Math.max(S.starter.alphabet||0,score); save(); rotDone('letters')}}));
@@ -62,7 +63,7 @@ START.spell = ()=>`<div class="grid g2">
   <div class="card"><h3>Kiểm tra: nghe đánh vần</h3><p class="small muted" style="margin:4px 0 10px">8 câu. Máy đánh vần từng chữ, bạn chọn từ đúng. Đạt 6/8 là qua.</p><button class="btn pri" data-act="spell-quiz">▶ Bắt đầu</button></div>
 </div>${quizCard()}`;
 ACT['spell-name'] = ()=>{const v=($('#myname').value||'').replace(/[đĐ]/g,'d').normalize('NFD').replace(/[^a-z]/gi,''); if(!v) return toast('Bạn gõ tên trước nhé.'); speak(spellOut(v),{rate:0.7})};
-ACT['spell-quiz'] = ()=>launch(()=>({title:'Nghe đánh vần',
+ACT['spell-quiz'] = ()=>launch(()=>({title:'Nghe đánh vần', can:6, tiep:pronGo,
   items:pick(SPELL_WORDS,8).map(w=>{const all=shuffle([w,...pick(SPELL_WORDS.filter(x=>x!==w),3)]); return {q:'<span class="muted">Máy đang đánh vần từ nào?</span>',opts:all.map(x=>`<span class="en">${x}</span>`),ans:all.indexOf(w),say:spellOut(w),auto:true,sayAfter:w,w,explain:`<b class="en">${w}</b> = ${w.toUpperCase().split('').join(' – ')}`}}),
   onAnswer:(it,ok)=>{stat('pron',ok); if(!ok) addMistake('vocab','',`${it.w} = ${it.w.toUpperCase().split('').join('-')}`,'Nghe nhầm khi đánh vần',spellOut(it.w))},
   onDone:score=>{S.starter.spell=Math.max(S.starter.spell||0,score); save(); rotDone('spell')}}));
@@ -71,11 +72,11 @@ ACT['spell-quiz'] = ()=>launch(()=>({title:'Nghe đánh vần',
 START.words = ()=>{
   const groups={}; PRE_WORDS.forEach(w=>(groups[w.tp]=groups[w.tp]||[]).push(w));
   return `<p class="muted small" style="margin-top:0">Học từng nhóm: nghe → nhắc lại${SR?' → bấm 🎤 nói thử':''} → bấm "Học nhóm này" để làm bài và đưa từ vào lịch ôn.</p>
-  <div class="grid g2">${Object.entries(groups).map(([tp,list])=>{const seen=list.filter(w=>S.words[w.w]).length; return `<div class="card"><div class="row between"><h3>${TOPICS[tp]}</h3><span class="tag ${seen===list.length?'ok':''}">${seen}/${list.length}</span></div>
+  <div class="grid g2">${Object.entries(groups).map(([tp,list])=>`<div class="card"><div class="row between"><h3>${TOPICS[tp]}</h3><span id="pre-${tp}">${preDem(list)}</span></div>
     ${list.map(w=>`<div class="wrow" data-act="word" data-w="${esc(w.w)}"><span class="sdot ${S.words[w.w]?(S.words[w.w].s>=LEARNED_AT?'m':'l'):''}"></span><button class="m" data-act="word" data-w="${esc(w.w)}"><b class="en">${esc(w.w)}</b> <span class="ipa">${esc(w.ipa)}</span><span class="vi">${esc(w.vi)}</span></button>${sayBtn(w.w)}</div>`).join('')}
-    <div class="row" style="margin-top:10px"><button class="btn pri sm" data-act="pre-quiz" data-tp="${tp}">Học nhóm này</button></div></div>`}).join('')}</div>${quizCard()}`;
+    <div class="row" style="margin-top:10px"><button class="btn pri sm" data-act="pre-quiz" data-tp="${tp}">Học nhóm này</button></div></div>`).join('')}</div>${quizCard()}`;
 };
-ACT['pre-quiz'] = el=>{const list=PRE_WORDS.filter(w=>w.tp===el.dataset.tp); launch(()=>({title:TOPICS[el.dataset.tp],items:shuffle(list).map(w=>vItem(w,Math.random()<.5?'lw':'mw')),onAnswer:(it,ok)=>grade(it.w,ok),onDone:()=>complete('new')}))};
+ACT['pre-quiz'] = el=>{const list=PRE_WORDS.filter(w=>w.tp===el.dataset.tp); launch(()=>({title:TOPICS[el.dataset.tp],items:shuffle(list).map(w=>vItem(w,Math.random()<.5?'lw':'mw')),onAnswer:(it,ok)=>grade(it.w,ok),onDone:()=>{$('#pre-'+el.dataset.tp).innerHTML=preDem(list); complete('new')}}))};
 
 // ---- hướng dẫn lần đầu ----
 function showOnboard(step){

@@ -66,7 +66,7 @@ S.nn1 = {plan:{0:true,…}, g:{'u1-ps':9}, r:{'u1-r1':4}, l:{'u1-l1':2}, s:{'u1-
 
 ## Sổ lỗi và thống kê
 
-`nn1Quiz(title, list, kind, rec, ctx)` chạy bộ câu hỏi chung (`launch()`), tự xáo phương án và ghi `stat()` cùng `addMistake()`. Trang gọi hàm này phải có `quizCard()` trong HTML.
+`nn1Quiz(title, list, kind, rec, ctx)` chạy bộ câu hỏi chung (`launch()`), tự xáo phương án và ghi `stat()` cùng `addMistake()`. Trang gọi hàm này phải có `quizCard()` và `<span id="nn1-diem">` (thẻ điểm, cập nhật ngay khi làm xong) trong HTML. Số câu cần để đạt ở `NN1_CAN`. Màn hình kết quả có nút "Bài tiếp": bài kế do `tiep()` của `launch()` trả về, không có thì là việc hôm nay chưa xong (`viecTiep()` trong `loi.js`).
 
 | kind | Loại lỗi (`MISTAKE_TYPES`) | Kỹ năng (`SKILLS`) |
 |---|---|---|
