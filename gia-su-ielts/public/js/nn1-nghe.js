@@ -88,11 +88,11 @@ function nn1NgheLesson(id){
   </div>${quizCard()}`;
 }
 
-const nn1NgheSpHtml = ()=>NGHE_SPEEDS.map(([v,t])=>`<button class="btn sm ${v===nn1NgheSp()?'pri':'ghost'}" data-act="nn1-nghe-sp" data-v="${v}">${t} ${v}x</button>`).join('');
+const nn1NgheSpHtml = ()=>NGHE_SPEEDS.map(([v,t])=>`<button class="btn sm ${v===nn1NgheSp()?'pri':'ghost'}" data-act="nn1-nghe-sp" data-v="${v}" aria-pressed="${v===nn1NgheSp()}">${t} ${v}x</button>`).join('');
 const NGHE_STEPS = [['Ý chính','Nghe ý chính'],['Chi tiết','Nghe chi tiết'],['Chính tả','Chép chính tả']];
 const nn1NgheProgHtml = id=>NGHE_STEPS.map(([s],i)=>{
   const lv=nn1NgheLv(id), open=lv>=i, on=NGHE.tab===i+1;
-  return `<button class="btn sm ${on?'pri':'ghost'}" data-act="nn1-nghe-tab" data-t="${i+1}" ${open?'':'disabled'} aria-label="Lượt ${i+1}: ${s}${open?'':' (chưa mở)'}">${lv>i?'✓ ':''}Lượt ${i+1}: ${s}${open?'':' 🔒'}</button>`}).join('');
+  return `<button class="btn sm ${on?'pri':'ghost'}" data-act="nn1-nghe-tab" data-t="${i+1}" ${open?'':'disabled'} aria-pressed="${on}" aria-label="Lượt ${i+1}: ${s}${open?'':' (chưa mở)'}">${lv>i?'✓ ':''}Lượt ${i+1}: ${s}${open?'':' 🔒'}</button>`}).join('');
 
 // Nội dung lượt đang chọn.
 function nn1NghePanelHtml(id){
@@ -175,7 +175,7 @@ function nn1NgheDictHtml(L){
       <button class="btn sm ghost" data-act="nn1-nghe-line" data-i="${i}" data-r="0.6">🐢 Chậm</button>
       <span class="small muted">${esc(L.who[w?1:0])}</span></div>
     <div class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="text" id="ng-in-${i}" class="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Gõ câu bạn nghe được" value="${esc(D.val[i]||'')}"><button class="btn sm pri" data-act="nn1-nghe-check" data-i="${i}">Kiểm tra</button></div>
-    <div id="ng-rs-${i}">${D.res[i]||''}</div></div>`).join('');
+    <div id="ng-rs-${i}" role="status">${D.res[i]||''}</div></div>`).join('');
   return `<b>Chép chính tả từng câu${lv>=3?' · đã xong ✓':''}</b>
   <p class="small muted" style="margin:6px 0 4px">Bấm loa để nghe (tốc độ đang chọn), bấm 🐢 để nghe chậm, gõ lại câu rồi Kiểm tra. Không cần dấu câu hay chữ hoa. Câu sai sẽ vào sổ lỗi (một lần mỗi câu). Xong mọi câu là xong lượt 3.</p>
   <div class="small" id="ng-dprog" style="margin-bottom:4px">Đã kiểm tra ${D.done}/${L.lines.length} câu</div>${rows}

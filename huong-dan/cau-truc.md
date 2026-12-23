@@ -46,12 +46,13 @@ gia-su-ielts/
       nn1.js                PAGES.nn1 (Ôn thi NN1), tiến độ S.nn1, nút thi thử, nn1Home, nn1Quiz
       nn1-nghe.js           NN1_TAB.nghe, PRON.nn1 (Phát âm theo Unit)
       nn1-noi.js            NN1_TAB.noi (tình huống, câu nối, thi nói thử)
-      khoi-dong.js          vẽ giao diện lần đầu, kiểm tra AI, hướng dẫn lần đầu, register('/sw.js')
+      khoi-dong.js          vẽ giao diện lần đầu, kiểm tra AI, hướng dẫn lần đầu, register('/sw.js'); nhớ vị trí cuộn khi Back (`history.state`, `sessionStorage` khóa `giaSu.cuon`)
     sw.js                   service worker (cache để chạy offline)
     _worker.js              Cloudflare Pages: /api/ai, mã truy cập (/api/ma), trang /quan-tri/,
                             trả file tĩnh qua env.ASSETS
     manifest.webmanifest    thông tin cài app (PWA)
     icon.svg                biểu tượng
+    icon-180.png            biểu tượng cho iOS (apple-touch-icon, 180×180, nền đục)
 ```
 
 ## Deploy
@@ -113,7 +114,7 @@ Vì sao chạy được khi tách thành nhiều file:
 
 ## Service worker (`public/sw.js`)
 
-- `CACHE` (hiện là `gia-su-ielts-v12`): khi activate, xóa mọi cache có tên khác.
+- `CACHE` (hiện là `gia-su-ielts-v13`): khi activate, xóa mọi cache có tên khác.
 - `SHELL`: các file lưu sẵn lúc cài, đường dẫn tuyệt đối. Phải khớp các `<link>`/`<script src>` trong `index.html` cộng `/`, `/index.html`.
 - Trang chính (navigate) và file `.js`/`.css`: ưu tiên mạng nhưng **chờ tối đa 3 giây**. Quá 3 giây hoặc mất mạng thì trả bản đã lưu; fetch vẫn chạy tiếp ở nền (`e.waitUntil`) để cập nhật bản lưu. Chưa có bản lưu (lần đầu mở) thì tiếp tục chờ mạng. js/css mà máy chủ trả lỗi cũng dùng bản đã lưu. **Chỉ lưu vào `/index.html` khi đường dẫn là `/` hoặc `/index.html`**.
 - File khác cùng nguồn (icon, manifest…): **có bản lưu thì trả ngay**, đồng thời tải bản mới ở nền và cập nhật bản lưu (`e.waitUntil`). Chưa có bản lưu thì lấy từ mạng.

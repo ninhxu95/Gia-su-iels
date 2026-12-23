@@ -109,7 +109,7 @@ function nn1NoiSit(s,u){
     <div class="soft" style="margin-top:12px"><b>Gợi ý lượt bạn:</b> ${esc(t[2])}</div>
     <div class="field" style="margin-top:12px"><label for="noi-sa">Câu trả lời của bạn (nói hoặc gõ)</label><textarea id="noi-sa" placeholder="Bấm Nói rồi trả lời bằng tiếng Anh, hoặc gõ vào đây…" autocapitalize="sentences">${esc(st.ans[st.i]||'')}</textarea></div>
     <div class="row" style="margin-top:10px">${micBtn('noi-sa')}<button class="btn ghost" data-act="nn1-noi-rev">${st.rev?'Ẩn mẫu':'Xem mẫu mức 3 / mức 5'}</button><button class="btn ghost" data-act="nn1-noi-ai">Nhờ gia sư AI nhận xét</button></div>
-    <div id="noi-sai" class="aibox"></div>
+    <div id="noi-sai" class="aibox" role="status"></div>
     ${st.rev?[['Mức 3',t[3]],['Mức 5',t[4]]].map(([l,x])=>`<div class="soft" style="margin-top:12px"><div class="row between"><b>${l}</b><span class="row" style="gap:6px">${sayBtn(x)}${slowBtn(x)}</span></div><div class="en" style="margin-top:6px">${esc(x)}</div></div>`).join(''):''}
     <div class="row" style="margin-top:16px"><button class="btn pri" data-act="nn1-noi-next">${st.i+1<T.length?'Lượt tiếp →':'Xong tình huống ✓'}</button></div>
   </div></div>`;
@@ -297,7 +297,7 @@ function nn1NoiDoneHtml(){
     <div id="noi-sc">${nn1NoiScHtml()}</div></div>
   <div class="card"><h3>Gia sư AI chấm thử</h3>
     <p class="small muted" style="margin:4px 0 10px">Gửi bản ghi cho gia sư AI để xem điểm 4 tiêu chí, nhận xét và 3 câu gợi ý. Cần mã truy cập. Chỉ gửi khi bạn bấm.</p>
-    <button class="btn" data-act="nn1-noi-aithu">Nhờ gia sư AI chấm</button><div id="noi-aires" class="aibox"></div></div>
+    <button class="btn" data-act="nn1-noi-aithu">Nhờ gia sư AI chấm</button><div id="noi-aires" class="aibox" role="status"></div></div>
   <div class="row"><button class="btn pri" data-act="nn1-noi-start" data-k="${E.k}">Thi lại kịch bản này</button><button class="btn ghost" data-act="nn1-noi-menu">Chọn kịch bản khác</button></div>`;
 }
 ACT['nn1-noi-menu'] = ()=>{NOI_EX.phase='start'; nn1NoiPaint()};
@@ -305,7 +305,7 @@ function nn1NoiScHtml(){
   const sc=NOI_EX.sc, all=sc.every(x=>x!=null), avg=all?sc.reduce((a,b)=>a+b,0)/4:null;
   return `${NOI_CRIT.map((c,i)=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b class="en">${c[1]}</b> <span class="small muted vi">${c[2]}</span>
     <div class="small" style="margin:4px 0"><b>Mức 3:</b> ${c[3]}<br><b>Mức 5:</b> ${c[4]}</div>
-    <div class="row" style="gap:6px">${[0,1,2,3,4,5].map(v=>`<button class="btn sm ${sc[i]===v?'pri':'ghost'}" style="min-width:44px" data-act="nn1-noi-sc" data-c="${i}" data-v="${v}">${v}</button>`).join('')}</div></div>`).join('')}
+    <div class="row" style="gap:6px">${[0,1,2,3,4,5].map(v=>`<button class="btn sm ${sc[i]===v?'pri':'ghost'}" style="min-width:44px" data-act="nn1-noi-sc" data-c="${i}" data-v="${v}" aria-pressed="${sc[i]===v}">${v}</button>`).join('')}</div></div>`).join('')}
   ${all?`<div class="fb ${avg>=3?'ok':'no'}"><b>Điểm trung bình: ${nn1Num(avg)}/5</b><div class="small" style="margin-top:4px">${avg>=3?'Bạn đang đạt mức 3 trở lên. Thử kịch bản khác để giữ phong độ.':'Chưa tới mức 3. Xem lại câu nối, nói dài hơn một cụm và dùng because, and, but. Thi lại kịch bản này nhé.'}</div></div>`
     :'<p class="small muted" style="margin:10px 0 0">Chấm đủ 4 tiêu chí để xem điểm trung bình.</p>'}`;
 }

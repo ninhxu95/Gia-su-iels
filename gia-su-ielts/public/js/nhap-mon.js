@@ -38,13 +38,13 @@ START.steps = ()=>`<div class="stack">${starterCard()}
 // ---- bảng chữ cái ----
 const letterSay = L=>`${L}.`;
 START.alphabet = ()=>`<div class="card" id="abcInfo" style="position:sticky;top:calc(env(safe-area-inset-top) + 66px);z-index:5"><b>Bấm vào chữ để nghe tên chữ và một từ ví dụ.</b> <span class="muted">Chấm vàng = chữ người Việt hay đọc nhầm.</span></div>
-  <div class="ipagrid" style="margin-top:14px">${ALPHABET.map(([L,ipa,w,tip],i)=>`<button class="ipac ${tip?'hard':''}" data-act="abc" data-i="${i}"><span class="s en">${L}${L.toLowerCase()}</span><span class="ipa">${ipa}</span><span class="w">${w}</span></button>`).join('')}</div>
+  <div class="ipagrid" style="margin-top:14px">${ALPHABET.map(([L,ipa,w,tip],i)=>`<button class="ipac ${tip?'hard':''}" data-act="abc" data-i="${i}" aria-pressed="false"><span class="s en">${L}${L.toLowerCase()}</span><span class="ipa">${ipa}</span><span class="w">${w}</span></button>`).join('')}</div>
   <div class="card" style="margin-top:14px"><h3>Kiểm tra: nghe chữ cái</h3><p class="small muted" style="margin:4px 0 10px">10 câu. Máy đọc tên một chữ, bạn chọn chữ đúng. Đạt 8/10 là qua.</p><button class="btn pri" data-act="abc-quiz">▶ Bắt đầu</button></div>${quizCard()}`;
 ACT.abc = el=>{
   const [L,ipa,w,tip]=ALPHABET[+el.dataset.i];
   speak(`${L}. ${w}.`);
-  document.querySelectorAll('.ipac.sel').forEach(x=>x.classList.remove('sel'));
-  el.classList.add('sel');
+  document.querySelectorAll('.ipac.sel').forEach(x=>{x.classList.remove('sel'); x.setAttribute('aria-pressed','false')});
+  el.classList.add('sel'); el.setAttribute('aria-pressed','true');
   $('#abcInfo').innerHTML=`<div class="row" style="flex-wrap:nowrap"><span class="en" style="font-size:44px;color:var(--pd);line-height:1">${L}${L.toLowerCase()}</span><div style="flex:1"><span class="ipaf">${ipa}</span> · <b class="en">${w}</b><div class="small">${tip||'Đọc giống cách viết IPA bên cạnh.'}</div></div>${sayBtn(letterSay(L))}${checkBtn(w)}</div>`;
 };
 ACT['abc-quiz'] = ()=>launch(()=>({title:'Nghe chữ cái',
@@ -58,7 +58,7 @@ START.spell = ()=>`<div class="grid g2">
   <div class="card"><h3>Đánh vần là gì?</h3><p class="small">Người bản xứ hay hỏi <span class="en">"How do you spell it?"</span> (Viết thế nào?) và đọc từng chữ cái: <span class="en">cat → C, A, T</span>. Khi đi thi IELTS Listening, bạn sẽ phải nghe đánh vần tên người, tên đường.</p>
     <div class="row">${['cat','book','name'].map(w=>`<button class="btn ghost sm" data-act="say" data-t="${spellOut(w)}" data-rate="0.7"><span class="en">${w}</span> → ${w.toUpperCase().split('').join('-')}</button>`).join('')}</div></div>
   <div class="card"><h3>Đánh vần tên bạn</h3><p class="small muted" style="margin:4px 0 8px">Gõ tên (không dấu) rồi nghe máy đánh vần. Nhắc lại theo nhé.</p>
-    <div class="row" style="flex-wrap:nowrap"><input type="text" id="myname" placeholder="vd: Lan" autocapitalize="words" autocomplete="off"><button class="btn" data-act="spell-name">${ICON.sound} Nghe</button></div></div>
+    <div class="row" style="flex-wrap:nowrap"><input type="text" id="myname" aria-label="Tên của bạn (không dấu)" placeholder="vd: Lan" autocapitalize="words" autocomplete="off"><button class="btn" data-act="spell-name">${ICON.sound} Nghe</button></div></div>
   <div class="card"><h3>Kiểm tra: nghe đánh vần</h3><p class="small muted" style="margin:4px 0 10px">8 câu. Máy đánh vần từng chữ, bạn chọn từ đúng. Đạt 6/8 là qua.</p><button class="btn pri" data-act="spell-quiz">▶ Bắt đầu</button></div>
 </div>${quizCard()}`;
 ACT['spell-name'] = ()=>{const v=($('#myname').value||'').replace(/[đĐ]/g,'d').normalize('NFD').replace(/[^a-z]/gi,''); if(!v) return toast('Bạn gõ tên trước nhé.'); speak(spellOut(v),{rate:0.7})};
@@ -86,9 +86,9 @@ function showOnboard(step){
      <ul style="padding-left:20px"><li>🔊 Bấm nút loa để nghe máy đọc. Nút 🐢 để nghe chậm.</li>${SR?'<li>🎤 Bấm "Nói thử" để máy kiểm tra bạn phát âm đúng chưa.</li>':''}<li>✨ Gia sư AI sửa câu và giải thích bằng tiếng Việt.</li><li>📒 Lỗi sai tự vào Sổ lỗi để ôn lại.</li></ul>
      ${nav(null,'<button class="btn pri" data-act="ob" data-to="1">Tiếp →</button>')}`,
     `<h2>Bạn đang ở đâu?</h2><p class="muted small">Chọn câu đúng với bạn nhất. Sau này đổi lại được trong Cài đặt.</p>
-     ${PLACEMENT.map(([lv,d])=>`<button class="choice ${s.level===lv?'on':''}" data-act="ob-lv" data-lv="${lv}"><b>${lv}</b> — ${d}</button>`).join('')}
-     <div class="grid g2" style="margin-top:10px"><div class="field"><label>Band IELTS mục tiêu</label><select data-set="band">${['4.0','4.5','5.0','5.5','6.0','6.5','7.0','7.5'].map(b=>`<option ${b===s.band?'selected':''}>${b}</option>`).join('')}</select></div>
-     <div class="field"><label>Trong bao nhiêu tháng?</label><input type="number" inputmode="numeric" min="1" max="36" data-set="months" value="${esc(s.months)}"></div></div>
+     ${PLACEMENT.map(([lv,d])=>`<button class="choice ${s.level===lv?'on':''}" data-act="ob-lv" data-lv="${lv}" aria-pressed="${s.level===lv}"><b>${lv}</b> — ${d}</button>`).join('')}
+     <div class="grid g2" style="margin-top:10px"><div class="field"><label for="ob-band">Band IELTS mục tiêu</label><select id="ob-band" data-set="band">${['4.0','4.5','5.0','5.5','6.0','6.5','7.0','7.5'].map(b=>`<option ${b===s.band?'selected':''}>${b}</option>`).join('')}</select></div>
+     <div class="field"><label for="ob-months">Trong bao nhiêu tháng?</label><input id="ob-months" type="number" inputmode="numeric" min="1" max="36" data-set="months" value="${esc(s.months)}"></div></div>
      ${nav(0,'<button class="btn pri" data-act="ob" data-to="2">Tiếp →</button>')}`,
     `<h2>Mỗi ngày học thế nào?</h2><ol style="padding-left:20px"><li>Mở <b>Trang chủ</b> → làm lần lượt <b>Việc hôm nay</b> (~30 phút).</li><li>Nút <b>IPA</b> và <b>VI</b> trên cùng dùng để ẩn/hiện phiên âm và bản dịch.</li><li>Trên iPhone/iPad: gạt tắt chế độ im lặng để nghe được tiếng.</li><li>Cài app lên màn hình chính: xem trang <b>Tài liệu</b>.</li></ol>
      ${s.level==='Pre-A1'?'<div class="soft small">Bạn sẽ bắt đầu ở <b>Nhập môn</b>: bảng chữ cái → đánh vần → phát âm → những từ đầu tiên → câu đầu tiên.</div>':''}
@@ -97,7 +97,7 @@ function showOnboard(step){
   openModal(dots+body);
 }
 ACT.ob = el=>showOnboard(+el.dataset.to);
-ACT['ob-lv'] = el=>{S.settings.level=el.dataset.lv; save(); showOnboard(1)};
+ACT['ob-lv'] = el=>{S.settings.level=el.dataset.lv; save(); render(); showOnboard(1)};
 ACT['ob-done'] = ()=>{
   S.onboarded=true; save(); closeModal();
   const to=S.settings.level==='Pre-A1'?'#/start':'#/home';

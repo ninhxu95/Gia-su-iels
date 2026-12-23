@@ -104,7 +104,7 @@ setInterval(()=>{if(document.visibilityState==='visible' && Date.now()-lastAct<1
 // ---------- giọng đọc ----------
 const TTS = 'speechSynthesis' in window;
 let voices = [];
-function loadVoices(){voices=TTS?speechSynthesis.getVoices():[]; if(route.p==='settings') render()}
+function loadVoices(){voices=TTS?speechSynthesis.getVoices():[]; veLaiCaiDat()}
 const voicesFor = lang=>voices.filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(lang.toLowerCase()));
 // Trên iPhone/iPad chỉ gọi hàm này trực tiếp trong lượt bấm của người dùng.
 function speak(text,opt={}){
@@ -319,7 +319,7 @@ async function checkAI(){
   try{const r=await fetch('/api/ai',{cache:'no-store'}); const j=await r.json(); const st=j.student||{state:'none'};
     AIST={s:!j.ready?'nokey':st.state==='ok'?'ok':'need',providers:j.providers||[],student:st}}
   catch(e){AIST={s:'off',providers:[],student:{state:'none'}}}
-  renderTools(); if(route.p==='settings') render();
+  renderTools(); veLaiCaiDat();
 }
 // ---------- mã truy cập gia sư AI (máy chủ: /api/ma, xem huong-dan/ma-truy-cap.md) ----------
 const MA_DETAIL = {
@@ -399,7 +399,7 @@ const ICON = {
   practice:sv('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
   progress:sv('<path d="M5 20V11M11 20V5M17 20v-6M2 20h20"/>'),
   docs:sv('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>'),
-  settings:sv('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>'),
+  settings:sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
   sound:sv('<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>'),
   mic:sv('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>'),
   moon:sv('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
@@ -410,8 +410,8 @@ const ICON = {
 };
 const sayBtn = (t,rate)=>`<button class="say" data-act="say" data-t="${esc(t)}"${rate?` data-rate="${rate}"`:''} aria-label="Nghe">${ICON.sound}</button>`;
 const slowBtn = t=>`<button class="btn sm ghost" data-act="say" data-t="${esc(t)}" data-rate="0.6">🐢 Chậm</button>`;
-const tabs = (base,list,cur)=>`<nav class="tabs">${list.map(([k,t])=>`<a href="#/${base}/${k}" class="${k===cur?'on':''}">${t}</a>`).join('')}</nav>`;
-const quizCard = ()=>`<div class="card hide" id="quizCard" style="margin-top:14px"><div id="quiz"></div></div>`;
+const tabs = (base,list,cur)=>`<nav class="tabs">${list.map(([k,t])=>`<a href="#/${base}/${k}" class="${k===cur?'on':''}"${k===cur?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`;
+const quizCard = ()=>`<div class="card hide" id="quizCard" style="margin-top:14px"><div id="quiz"></div><div class="sr" id="quizSt" role="status"></div></div>`;
 function ring(v,total,label){
   const r=56, c=2*Math.PI*r, p=total?Math.min(v/total,1):0;
   return `<div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="${r}" fill="none" stroke="var(--pink)" stroke-width="12"/><circle cx="66" cy="66" r="${r}" fill="none" stroke="var(--p)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}"/></svg><div class="in"><div><b>${v}</b><span class="small muted">/${total} ${label}</span></div></div></div>`;
@@ -431,7 +431,7 @@ function renderNav(){
 }
 function renderTools(){
   const s=S.settings;
-  $('#tools').innerHTML=`<button class="pill ${s.ipa?'on':''}" data-act="tog-ipa" title="Bật/tắt IPA">IPA</button><button class="pill ${s.vi?'on':''}" data-act="tog-vi" title="Bật/tắt bản dịch tiếng Việt">VI</button><button class="pill" data-act="rate" title="Tốc độ đọc">${s.rate}x</button><button class="pill" data-act="theme" aria-label="Chế độ sáng/tối">${s.theme==='dark'?ICON.sun:ICON.moon}</button><a class="pill" href="#/settings" title="${AI_LABEL[AIST.s]}" aria-label="Gia sư AI: ${AI_LABEL[AIST.s]}"><span class="dot ${aiDot()}"></span><span class="m-hide">${AIST.s==='need'?'Cần mã':'AI'}</span></a><a class="pill m-only" href="#/docs" aria-label="Tài liệu">${ICON.docs}</a>`;
+  $('#tools').innerHTML=`<button class="pill ${s.ipa?'on':''}" data-act="tog-ipa" title="Bật/tắt IPA" aria-label="Phiên âm IPA" aria-pressed="${!!s.ipa}">IPA</button><button class="pill ${s.vi?'on':''}" data-act="tog-vi" title="Bật/tắt bản dịch tiếng Việt" aria-label="Bản dịch tiếng Việt" aria-pressed="${!!s.vi}">VI</button><button class="pill" data-act="rate" title="Tốc độ đọc">${s.rate}x</button><button class="pill" data-act="theme" aria-label="Chế độ sáng/tối">${s.theme==='dark'?ICON.sun:ICON.moon}</button><a class="pill" href="#/settings" title="${AI_LABEL[AIST.s]}" aria-label="Cài đặt. Gia sư AI: ${AI_LABEL[AIST.s]}"><span class="ai-ic">${ICON.settings}<span class="dot ${aiDot()}"></span></span><span class="m-hide">${AIST.s==='need'?'Cần mã':'AI'}</span></a><a class="pill m-only" href="#/docs" aria-label="Tài liệu">${ICON.docs}</a>`;
 }
 function applyPrefs(){
   const s=S.settings;
@@ -449,12 +449,21 @@ function render(){
   const parts=location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
   const p=PAGES[parts[0]]?parts[0]:'home';
   route={p,a:parts.slice(1)};
-  document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===p));
+  document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===p; a.classList.toggle('on',on); on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   $('#title').textContent=TITLES[p];
   const v=$('#view'); v.classList.remove('view'); void v.offsetWidth; v.classList.add('view');
   v.innerHTML=PAGES[p](route.a);
   mount.splice(0).forEach(f=>f());
   centerTab();
+}
+// Vẽ lại trang Cài đặt (nếu đang mở) mà không làm mất mã truy cập đang gõ dở, focus và vị trí con trỏ.
+function veLaiCaiDat(){
+  if(route.p!=='settings') return;
+  const sel='#view .ma-form input[name=code]', cu=$(sel);
+  const v=cu&&cu.value, f=cu&&document.activeElement===cu, a=cu&&cu.selectionStart, b=cu&&cu.selectionEnd;
+  render();
+  const moi=cu&&$(sel); if(!moi) return;
+  moi.value=v; if(f){moi.focus({preventScroll:true}); moi.setSelectionRange(a,b)}
 }
 // Thanh tab cuộn ngang: đưa tab đang chọn vào giữa bằng scrollLeft (không dùng scrollIntoView để trang không nhảy);
 // còn tab phía sau thì thêm lớp .more để mép phải mờ dần.
@@ -468,7 +477,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]'); i
 ACT.say = el=>speak(el.dataset.t,{rate:+el.dataset.rate||0});
 ACT.close = closeModal;
 ACT['close-bg'] = (el,e)=>{if(e.target===el) closeModal()};
-const prefChanged = ()=>{save(); applyPrefs(); renderTools(); if(route.p==='settings') render()};
+const prefChanged = ()=>{save(); applyPrefs(); renderTools(); veLaiCaiDat()};
 ACT['tog-ipa'] = ()=>{S.settings.ipa=!S.settings.ipa; prefChanged()};
 ACT['tog-vi'] = ()=>{S.settings.vi=!S.settings.vi; prefChanged()};
 ACT.rate = ()=>{const r=[0.6,0.8,1]; S.settings.rate=r[(r.indexOf(S.settings.rate)+1)%r.length]; prefChanged(); toast('Tốc độ đọc: '+S.settings.rate+'x')};
@@ -549,6 +558,7 @@ function launch(make){
 function speakItem(){const it=Q&&Q.items[Q.i]; if(it&&it.auto) speak(it.say)}
 function renderQuiz(){
   const box=$('#quiz'); if(!box||!Q) return;
+  $('#quizSt').textContent='';
   const n=Q.items.length;
   if(Q.i>=n){
     if(!Q.ended){Q.ended=true; Q.onDone&&Q.onDone(Q.score,n)}
@@ -581,6 +591,9 @@ ACT['q-ans'] = el=>{
   Q.picked=+el.dataset.j;
   if(it.sayAfter) speak(it.sayAfter);
   renderQuiz();
+  $('#quizSt').textContent=(ok?'Chính xác!':'Chưa đúng. Đáp án: '+chuThuan(it.opts[it.ans])+'.')+' '+chuThuan(it.explain||'');
 };
+// HTML → chữ thuần cho trình đọc màn hình (<template> không chạy script, không tải ảnh).
+function chuThuan(h){const t=document.createElement('template'); t.innerHTML=String(h).replace(/<(br|div|p|li)\b/gi,' <$1'); return t.content.textContent.trim()}
 ACT['q-next'] = ()=>{Q.i++; Q.picked=null; renderQuiz(); speakItem()};
 ACT['q-again'] = ()=>launch(Q.make);

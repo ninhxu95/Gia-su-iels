@@ -36,6 +36,7 @@ body.no-ipa .ipa,body.no-vi .vi{display:none!important}
 .muted{color:var(--tx2)}
 .small{font-size:14.5px}
 .hide{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* chỉ dành cho trình đọc màn hình */
 
 /* ---------- khung ---------- */
 .app{min-height:100vh;min-height:100dvh}
@@ -47,12 +48,16 @@ body.no-ipa .ipa,body.no-vi .vi{display:none!important}
 .top h1 i{color:var(--p);font-weight:400}
 .tools{display:flex;gap:6px;align-items:center}
 .pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 10px;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px}
-.tools a[href="#/settings"]{min-width:44px} /* nút AI (chỉ còn chấm ở màn hẹp) */
+.tools a[href="#/settings"]{min-width:44px} /* nút AI (chỉ còn bánh răng ở màn hẹp) */
 .pill.on{background:var(--pink);border-color:var(--p);color:var(--pd)}
 .pill svg{width:17px;height:17px}
 .dot{width:9px;height:9px;border-radius:50%;background:#B9A5AB;display:inline-block}
 .dot.ok{background:var(--ok)}.dot.warn{background:var(--a)}
 .dot.need{background:transparent;box-shadow:inset 0 0 0 2px var(--p)} /* "Cần mã": vòng rỗng */
+/* bánh răng ở thanh trên: chấm trạng thái đè góc dưới phải, viền màu nền nút để tách khỏi hình */
+.ai-ic{position:relative;display:inline-flex}
+.ai-ic .dot{position:absolute;right:-5px;bottom:-4px;width:13px;height:13px;border:2px solid var(--card)}
+.ai-ic .dot.need{background:var(--card)}
 .ma-msg:empty{display:none}.ma-msg.bad{color:var(--bad)}
 main{max-width:1000px;margin:0 auto;padding:18px calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 130px) calc(env(safe-area-inset-left) + 14px)}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);
@@ -175,6 +180,12 @@ mark.bad{background:var(--badbg);color:var(--bad);text-decoration:line-through;t
 .vb .c span.d{height:20px;line-height:20px}
 @media(max-width:420px){.top h1{font-size:19px}.pill{padding:5px 8px}.m-hide{display:none}.tools{gap:4px}
   .road{gap:4px}.road div{padding:8px 2px;font-size:11.5px;white-space:nowrap}.road div b{font-size:14px}}
+/* thanh trên chật: ẩn bớt nút để tiêu đề hiện trọn (hai nút này vẫn có trong Cài đặt) */
+@media(max-width:420px){.tools [data-act="theme"]{display:none}}
+@media(max-width:359px){.tools [data-act="rate"]{display:none}
+  /* màn rất hẹp: thu gọn bảng 3 cột (Thuật ngữ Y) cho khỏi tràn ngang */
+  .card:has(table.t){padding-left:12px;padding-right:12px}
+  table.t{font-size:14px}table.t th,table.t td{padding-left:3px;padding-right:3px}table.t th{font-size:13px}}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:16px}
 .opt{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:14px;font-size:19px;cursor:pointer;text-align:center;min-height:56px;font-family:var(--en)}
 .opt.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok);font-weight:700}
@@ -238,6 +249,7 @@ body:has(#modal .modal){overflow:hidden} /* modal đang mở: khóa cuộn trang
 @media(prefers-reduced-motion:reduce){.nghe{animation:none;outline:2px solid var(--p)}}
 .view{animation:fade .25s ease-out}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.view,.sheet,.loading i{animation:none}}
 @media print{.top,.bnav,.side,.modal,.toast{display:none!important}.app{display:block}main{padding:0}.card{box-shadow:none;break-inside:avoid}}
 /* Ôn thi NN1: ô chọn ngày, nút tròn đánh dấu buổi học */
 input[type=date]{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:46px}
