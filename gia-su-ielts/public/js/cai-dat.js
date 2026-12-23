@@ -1,4 +1,4 @@
-// Trang Cài đặt: PAGES.settings (mục tiêu, giọng đọc, giao diện, gia sư AI và mã truy cập, xóa tiến độ).
+// Trang Cài đặt: PAGES.settings (mục tiêu, giọng đọc, giao diện, gia sư AI và mã truy cập, bản sao tiến độ, xóa tiến độ).
 
 /* =====================================================================
    CÀI ĐẶT
@@ -42,7 +42,10 @@ PAGES.settings = ()=>{
     <button class="btn ghost" data-act="tog-ipa" aria-pressed="${!!s.ipa}">IPA: ${s.ipa?'Bật':'Tắt'}</button>
     <button class="btn ghost" data-act="tog-vi" aria-pressed="${!!s.vi}">Bản dịch: ${s.vi?'Bật':'Tắt'}</button>
     <button class="btn ghost" data-act="xem-hd">Xem lại hướng dẫn</button></div></div>
-  <div class="card stack"><h3>Dữ liệu</h3><p class="small muted" style="margin:0">Tiến độ, từ đã học, lịch ôn, sổ lỗi và thẻ gia sư soạn được lưu ngay trên thiết bị này.</p><div><button class="btn ghost" data-act="reset">Xóa toàn bộ tiến độ</button></div></div>
+  <div class="card stack"><h3>Dữ liệu</h3><p class="small muted" style="margin:0">Tiến độ, từ đã học, lịch ôn, sổ lỗi và thẻ gia sư soạn được lưu ngay trên thiết bị này. Thỉnh thoảng nên tải bản sao để không mất khi đổi máy hoặc trình duyệt xóa dữ liệu.</p>
+  <p class="small" style="margin:0">📱 Nên <a href="#/docs">cài app lên màn hình chính</a> trước khi bắt đầu học: tiến độ học trong trình duyệt có thể không chuyển sang app đã cài.</p>
+  <div class="row"><button class="btn" data-act="tai-ban-sao">Tải bản sao</button><button class="btn" data-act="chon-ban-sao">Khôi phục</button><button class="btn ghost" data-act="reset">Xóa toàn bộ tiến độ</button></div>
+  <input type="file" id="banSao" class="hide" accept=".json,application/json" aria-label="Chọn file bản sao"></div>
   </div>`;
 };
 document.addEventListener('change',e=>{
@@ -59,6 +62,49 @@ document.addEventListener('change',e=>{
 ACT['xem-hd'] = ()=>showOnboard(0);
 ACT['check-ai'] = ()=>{toast('Đang kiểm tra kết nối…'); checkAI()};
 ACT.reset = ()=>openModal(`<h2 style="padding-right:40px">Xóa toàn bộ tiến độ?</h2><p class="muted">Tiến độ, từ đã học, lịch ôn, sổ lỗi, câu nháp và thẻ gia sư soạn trên thiết bị này sẽ mất, không thể hoàn tác. Cài đặt, giọng đọc và mã truy cập được giữ lại.</p><div class="row"><button class="btn pri" data-act="reset-ok">Xóa tiến độ</button><button class="btn ghost" data-act="close">Thôi</button></div>`);
+// ---------- bản sao tiến độ ----------
+let BAN = null; // bản sao vừa chọn, chờ người học xác nhận
+ACT['tai-ban-sao'] = ()=>{
+  save();
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
+  a.download='gia-su-ielts-'+dayKey(dayNum())+'.json';
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+  toast('Đã tạo bản sao: '+a.download,4000);
+};
+ACT['chon-ban-sao'] = ()=>$('#banSao').click();
+// File do người dùng chọn nên phải kiểm tra kỹ: sai kiểu thì trang lỗi, và vài giá trị (số điểm, cấp, id lỗi) được ghi thẳng vào HTML.
+const laObj = o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+const toanSo = o=>laObj(o)&&Object.values(o).every(Number.isFinite);
+function dungBanSao(d){
+  if(!laObj(d)||!laObj(d.settings)||!laObj(d.words)) return false;
+  for(const k in DEFAULTS) if(k in d&&(Array.isArray(DEFAULTS[k])?!Array.isArray(d[k]):laObj(DEFAULTS[k])?!laObj(d[k]):typeof d[k]!==typeof DEFAULTS[k])) return false;
+  const s={...DEFAULTS.settings,...d.settings}, t=d.today||{};
+  return LEVELS.includes(s.level)&&[s.rate,+s.months].every(Number.isFinite)&&typeof s.accent==='string'
+    &&['starter','pronDone','minutes'].every(k=>toanSo(d[k]||{}))
+    &&[d.words,d.stats||{}].every(o=>Object.values(o).every(toanSo))
+    &&Object.values(d.aiCards||{}).every(laObj)
+    &&(d.mistakes||[]).every(m=>laObj(m)&&/^\w+$/.test(m.id)&&typeof m.right==='string'&&Number.isFinite(m.n??1))
+    &&(d.days||[]).every(x=>/^\d{4}-\d\d-\d\d$/.test(x))
+    &&Number.isFinite(t.sent??0)&&(!t.date||laObj(t.done))
+    &&NN_HP.every(({id})=>!(id in d)||laObj(d[id])&&['g','r','l','s','m'].every(k=>toanSo(d[id][k]||{}))&&['plan','date'].every(k=>laObj(d[id][k]||{})));
+}
+const tomTat = d=>`${Object.keys(d.words||{}).length} từ đang học, ${(d.mistakes||[]).length} lỗi trong sổ, học gần nhất: ${d.days&&d.days.length?d.days[d.days.length-1].split('-').reverse().join('/'):'chưa có'}`;
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='banSao'||!e.target.files[0]) return;
+  const f=e.target.files[0];
+  try{BAN=JSON.parse(await f.text())}catch(x){BAN=null}
+  e.target.value=''; // để chọn lại đúng file đó vẫn có sự kiện change
+  if(!dungBanSao(BAN)) return openModal(`<h2 style="padding-right:40px">Không khôi phục được</h2><p class="muted">File "${esc(f.name)}" không phải bản sao của Gia sư IELTS hoặc đã hỏng. Tiến độ trên máy này vẫn giữ nguyên.</p><div class="row"><button class="btn pri" data-act="close">Đã hiểu</button></div>`);
+  openModal(`<h2 style="padding-right:40px">Khôi phục từ bản sao?</h2><p><b>Bản sao:</b> ${tomTat(BAN)}.<br><b>Trên máy này:</b> ${tomTat(S)}.</p><p class="muted">Tiến độ và cài đặt trên máy này sẽ bị thay hoàn toàn bằng bản sao, không thể hoàn tác.</p><div class="row"><button class="btn pri" data-act="khoi-phuc-ok">Khôi phục</button><button class="btn ghost" data-act="close">Thôi</button></div>`);
+});
+// Thay cả S trước khi tải lại (pagehide gọi save()), rồi mở trang Tiến độ để thấy ngay số liệu vừa khôi phục.
+ACT['khoi-phuc-ok'] = ()=>{
+  try{localStorage.setItem(KEY,JSON.stringify(BAN))}catch(e){return toast('Không lưu được: bộ nhớ trình duyệt đầy hoặc bị chặn. Tiến độ cũ vẫn giữ nguyên.',5000)}
+  for(const k in S) delete S[k];
+  Object.assign(S,BAN);
+  history.replaceState(null,'','#/progress'); location.reload();
+};
 // Giữ cài đặt, cờ đã xem hướng dẫn và phần người học tự nhập của từng học phần NN (nn1() tự bù trường thiếu).
 // Làm rỗng S trước khi tải lại: lúc rời trang, pagehide gọi save() nên chỉ xóa khóa thì tiến độ cũ bị ghi lại.
 ACT['reset-ok'] = ()=>{
