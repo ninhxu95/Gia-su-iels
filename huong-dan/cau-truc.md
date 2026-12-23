@@ -126,7 +126,7 @@ Vì sao chạy được khi tách thành nhiều file:
 
 - `GET /api/ai` → `{ ready, providers, student }`. `POST /api/ai { prompt }` → `{ text }` hoặc `{ error }` (thông báo tiếng Việt).
 - **`POST /api/ai` cần mã truy cập** (hoặc phiên quản trị); không có thì trả 401. Mã, thiết bị, trang `/quan-tri/`: xem `huong-dan/ma-truy-cap.md`.
-- Thứ tự: Cloudflare Workers AI (binding `AI`) trước, lỗi hoặc hết lượt thì chuyển sang Groq (secret `GROQ_API_KEY`). Prompt tối đa 8000 ký tự.
+- Thứ tự: Cloudflare Workers AI (binding `AI`) trước, lỗi hoặc hết lượt thì chuyển sang Groq (secret `GROQ_API_KEY`). Prompt tối đa 8000 ký tự. Mỗi nguồn chờ tối đa 20 giây (`TIMEOUT_MS`), tổng phải dưới 45 giây mà `ai()` trong `js/loi.js` chờ.
 - Đường dẫn bắt đầu bằng `/gia_su_ielts` (địa chỉ cũ, trước khi tách file app nằm ở `/gia_su_ielts/`): trả **301 về `/`**. Bước này nằm ở đầu hàm xử lý.
 - Mọi đường dẫn khác: `env.ASSETS.fetch(request)` trả file tĩnh trong `public/`. Cloudflare không phục vụ chính file `_worker.js` cho người xem.
 
