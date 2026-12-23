@@ -5,10 +5,10 @@
    ===================================================================== */
 PAGES.home = ()=>{
   const s=S.settings, t=today(), lvI=LEVELS.indexOf(s.level), due=dueWords().length, rot=rotToday();
-  const mins=Math.round(S.minutes[dayKey(dayNum())]||0), doneN=TASKS.filter(k=>t.done[k.k]).length;
+  const mins=Math.round(S.minutes[dayKey(dayNum())]||0), can=TASKS.filter(k=>!k.tuyChon), doneN=can.filter(k=>t.done[k.k]).length;
   const openMistakes=S.mistakes.filter(m=>!m.done).length;
   const sub = k=>k.k==='review'?(due?due+' từ đến hạn':'Chưa có từ đến hạn')
-    : k.k==='sent'?`${t.sent||0}/2 câu`
+    : k.k==='sent'?`Tùy chọn, cần mã gia sư AI · ${t.sent||0}/2 câu`
     : k.k==='pron'?(nextLesson()==null?'Bài nghe đoán âm':`Bài ${nextLesson()+1}: ${PRON_LESSONS[nextLesson()].t}`)
     : k.k==='rot'?'Xoay vòng mỗi ngày, mở dần theo trình độ' : k.d||'';
   return `<div class="stack">
@@ -28,7 +28,7 @@ PAGES.home = ()=>{
     <div class="road">${ROADMAP.map((r,i)=>`<div class="${i===lvI?'on':i<lvI?'done':''}"><b>${r[0]}</b>${r[1]}</div>`).join('')}</div>
   </section>
   <section class="card">
-    <div class="row between"><h3>Việc hôm nay · ~30 phút</h3><span class="tag ${doneN===TASKS.length?'ok':''}">${doneN}/${TASKS.length}</span></div>
+    <div class="row between"><h3>Việc hôm nay · ~30 phút</h3><span class="tag ${doneN===can.length?'ok':''}">${doneN}/${can.length}</span></div>
     ${TASKS.map(k=>{
       const title=k.k==='rot'?'Kỹ năng hôm nay: '+rot.t:k.t, go=k.k==='rot'?rot.go:k.k==='pron'?pronGo():k.go;
       return `<a class="task ${t.done[k.k]?'done':''}" href="${go}"><span class="ck">${t.done[k.k]?ICON.check:''}</span><span><b class="tt">${title}</b><br><span class="small muted">${sub(k)}</span></span><span class="min">${k.min}'</span></a>`;
