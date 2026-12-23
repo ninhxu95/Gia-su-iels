@@ -113,11 +113,12 @@ Vì sao chạy được khi tách thành nhiều file:
 
 ## Service worker (`public/sw.js`)
 
-- `CACHE` (hiện là `gia-su-ielts-v11`): khi activate, xóa mọi cache có tên khác.
+- `CACHE` (hiện là `gia-su-ielts-v12`): khi activate, xóa mọi cache có tên khác.
 - `SHELL`: các file lưu sẵn lúc cài, đường dẫn tuyệt đối. Phải khớp các `<link>`/`<script src>` trong `index.html` cộng `/`, `/index.html`.
-- Trang chính (navigate): ưu tiên mạng nhưng **chờ tối đa 3 giây**. Quá 3 giây hoặc mất mạng thì trả `/index.html` đã lưu; fetch vẫn chạy tiếp ở nền (`e.waitUntil`) để cập nhật bản lưu. Chưa có bản lưu (lần đầu mở) thì tiếp tục chờ mạng. **Chỉ lưu vào `/index.html` khi đường dẫn là `/` hoặc `/index.html`** và tải thành công.
-- File khác cùng nguồn (css, js, icon, data…): **có bản lưu thì trả ngay**, đồng thời tải bản mới ở nền và cập nhật bản lưu khi `res.ok` (`e.waitUntil`). Chưa có bản lưu thì lấy từ mạng. Nhờ vậy mạng yếu app vẫn mở nhanh.
-- **Đánh đổi**: sau khi deploy, người dùng thấy css/js/dữ liệu mới **từ lần mở thứ hai** (lần đầu dùng bản đã lưu, đồng thời tải bản mới về). Muốn mọi người nhận bản mới ngay thì **tăng `CACHE`**: service worker mới cài lại toàn bộ `SHELL` từ mạng cùng lúc và xóa cache cũ, nên mọi file đổi đồng bộ, không bị nửa cũ nửa mới. (Trang đang mở lúc service worker mới cài vẫn chạy code đã nạp; bản mới có hiệu lực từ lần mở hoặc tải lại kế tiếp.)
+- Trang chính (navigate) và file `.js`/`.css`: ưu tiên mạng nhưng **chờ tối đa 3 giây**. Quá 3 giây hoặc mất mạng thì trả bản đã lưu; fetch vẫn chạy tiếp ở nền (`e.waitUntil`) để cập nhật bản lưu. Chưa có bản lưu (lần đầu mở) thì tiếp tục chờ mạng. js/css mà máy chủ trả lỗi cũng dùng bản đã lưu. **Chỉ lưu vào `/index.html` khi đường dẫn là `/` hoặc `/index.html`**.
+- File khác cùng nguồn (icon, manifest…): **có bản lưu thì trả ngay**, đồng thời tải bản mới ở nền và cập nhật bản lưu (`e.waitUntil`). Chưa có bản lưu thì lấy từ mạng.
+- Chỉ lưu phản hồi status 200.
+- js/css đi cùng kiểu với trang chính để sau deploy HTML mới không chạy với JS cũ. **Giới hạn**: mạng chậm quá 3 giây ở riêng một số file thì lần mở đó vẫn có thể lẫn bản cũ và mới; mở lại là hết.
 - `/api/`, `/quan-tri/` và mọi request không phải GET: không đi qua service worker, không lưu cache.
 - **Thêm, đổi, xóa file** hoặc **sửa logic sw.js** thì cập nhật `SHELL` và tăng `CACHE`.
 
