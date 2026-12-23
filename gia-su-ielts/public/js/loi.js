@@ -130,7 +130,8 @@ const MIC_REUSE = !(MIC_LOG && /(^|&)reuse=0(&|$)/.test(location.search.slice(1)
 // MIC_REOPEN: tự mở lại micro khi onaudiostart đến quá nhanh (micro "giả"). ?mic=log&fast=0 → tắt (để so trên iPhone); không có mic=log thì luôn bật.
 const MIC_REOPEN = !(MIC_LOG && /(^|&)fast=0(&|$)/.test(location.search.slice(1)));
 const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
-const micBtn = target=>SR?`<button class="btn ghost" data-act="mic" data-target="${target}">${ICON.mic} Nói</button>`:'';
+// dai=true: lượt dài cho bài thi nói (xem listen).
+const micBtn = (target,dai)=>SR?`<button class="btn ghost" data-act="mic" data-target="${target}"${dai?' data-dai="1"':''}>${ICON.mic} Nói</button>`:'';
 // Nút "Nói thử": nói một từ/câu, máy nghe và so với mẫu
 const checkBtn = t=>SR?`<button class="btn sm ghost" data-act="check" data-t="${esc(t)}">${ICON.mic} Nói thử</button>`:'';
 const normSay = s=>String(s).toLowerCase().replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
@@ -183,9 +184,11 @@ if(MIC_LOG){
 // onText(alts) được gọi đúng 1 lần mỗi lượt: alts[0] là câu nghe được, sau đó là các phương án khác (nếu có).
 // Không nghe được gì thì báo lỗi; other = câu báo khi mã lỗi lạ.
 // match(alts) (tùy chọn): câu tạm khớp thì dừng và xử lý ngay, không chờ im lặng (dùng cho "Nói thử").
+// dai (tùy chọn, bài thi nói): cho nghỉ lấy hơi, chỉ dừng sau MIC_IDLE_DAI im lặng hoặc MIC_MAX_DAI; continuous=true để Chrome không tự chốt sau câu đầu.
 // iPhone/iPad: start() phải chạy đồng bộ trong lượt bấm (không setTimeout trước start()).
 // ms: im lặng sau câu nghe được thì dừng; tối đa một lượt; chờ onend thật sau stop(); micro đã mở mà chưa nghe thấy giọng thì dừng
 const MIC_IDLE = 800, MIC_MAX = 7000, MIC_WAIT = 3000, MIC_DEAF = 5000;
+const MIC_IDLE_DAI = 2500, MIC_MAX_DAI = 30000;
 // iPhone: onaudiostart đến dưới MIC_FAST ms sau start() thì micro không thu thật (lượt hỏng) → mở lại một lần.
 // Lần mở lại không có onaudiostart sau MIC_REWAIT ms thì coi như thất bại (không để nút treo tới 7 giây).
 const MIC_FAST = 120, MIC_REWAIT = 2000;
@@ -198,7 +201,8 @@ let MIC = null;       // lượt đang nghe (phía app): {b, stop, cancel}
 let MIC_REC = null;   // đối tượng nhận giọng nói để dùng lại (khi MIC_REUSE)
 let MIC_OPEN = null;  // đối tượng đã start() mà Safari chưa gọi onend thật; null = lượt trước đã kết thúc thật
 let MIC_N = 0;        // số thứ tự lượt (chỉ dùng cho nhật ký)
-function listen(b,onText,other,match){
+function listen(b,onText,other,match,dai){
+  const IDLE=dai?MIC_IDLE_DAI:MIC_IDLE;
   const T=MIC_LOG?{n:++MIC_N,t0:performance.now()}:null, L=T&&(s=>mlog(T,s));
   L&&L('bấm');
   // Bấm lại chính nút đang nghe: dừng sớm, dùng câu đã nghe. Bấm nút micro khác: hủy lượt cũ, không báo gì.
@@ -252,7 +256,7 @@ function listen(b,onText,other,match){
     const hearing=()=>{heardAny=true; MIC_HEARD=performance.now(); clearTimeout(quiet)};   // có onspeechstart hoặc onresult: hủy hẹn 5 giây, ghi lúc nghe được giọng
     // Sự kiện của đối tượng đã bị thay khi mở lại: chỉ ghi nhật ký, không đụng tới lượt (nút, báo lỗi, chấm)
     const stale=k=>{if(x===r) return false; L&&L(k+' (đối tượng cũ)'); return true};
-    x.lang=S.settings.accent; x.interimResults=true; x.maxAlternatives=5; x.continuous=false;
+    x.lang=S.settings.accent; x.interimResults=true; x.maxAlternatives=5; x.continuous=!!dai;
     x.onstart=()=>{if(stale('onstart')) return; L&&L('onstart'); if(!hasAudio) ready()};
     x.onaudiostart=()=>{
       if(stale('onaudiostart')) return; L&&L('onaudiostart');
@@ -268,7 +272,10 @@ function listen(b,onText,other,match){
     if(L) ['soundstart','speechend','soundend','audioend'].forEach(k=>{x['on'+k]=()=>L('on'+k+(x===r?'':' (đối tượng cũ)'))});
     x.onresult=e=>{
       if(stale('onresult')) return;
-      const R=Array.from(e.results), text=R.map(y=>y[0].transcript).join(' ').replace(/\s+/g,' ').trim(), fin=R.length>0&&R.every(y=>y.isFinal);
+      const R=Array.from(e.results);
+      // Chrome Android ở lượt dài gửi mỗi kết quả lặp lại cả phần trước ("my", "my name"): kết quả sau chứa kết quả trước thì thay, không nối.
+      const text=R.map(y=>y[0].transcript.trim()).reduce((a,t)=>dai&&t.toLowerCase().startsWith(a.toLowerCase())?t:a+' '+t,'').replace(/\s+/g,' ').trim();
+      const fin=R.length>0&&R.every(y=>y.isFinal);
       L&&L('onresult "'+text+'" isFinal='+fin);
       // Nhật ký: mọi phương án và confidence máy trả về (để xem Safari có trả confidence thật không; '?' = không có)
       L&&R.forEach((y,i)=>L('  kết quả '+i+': '+Array.from(y).map(a=>'"'+a.transcript+'" '+(typeof a.confidence==='number'?a.confidence.toFixed(3):'?')).join(' | ')));
@@ -276,10 +283,10 @@ function listen(b,onText,other,match){
       if(!text||ended||done) return;
       const alts=R.length===1?Array.from(R[0]).map(a=>a.transcript.trim()).filter(Boolean):[text];
       heard=alts.length?alts:[text];
-      if(fin){deliver(); stop(); return}
+      if(fin&&(!dai||stopping)){deliver(); stop(); return}      // lượt dài: xong một câu vẫn nghe tiếp
       if(match&&match(heard)){L&&L('chấm sớm'); deliver(); stop(); return}
       if(stopping) return;                                     // đang chờ onend: onend sẽ dùng câu tạm
-      clearTimeout(idle); idle=setTimeout(()=>{L&&L('im lặng 0,8 giây → stop'); stop()},MIC_IDLE);
+      clearTimeout(idle); idle=setTimeout(()=>{L&&L('im lặng '+String(IDLE/1000).replace('.',',')+' giây → stop'); stop()},IDLE);
     };
     x.onerror=e=>{
       if(stale('onerror '+e.error)) return; L&&L('onerror '+e.error); err=e.error;
@@ -309,7 +316,7 @@ function listen(b,onText,other,match){
     r=new SR(); MIC_REC=r; wire(r);
     try{begin(r)}catch(e2){return fail(e2)}
   }
-  max=setTimeout(stop,MIC_MAX);
+  max=setTimeout(stop,dai?MIC_MAX_DAI:MIC_MAX);
 }
 
 // ---------- gia sư AI ----------
@@ -570,7 +577,7 @@ ACT['ma-thoat-ok'] = async()=>{
 ACT.mic = b=>listen(b,alts=>{
   const el=document.getElementById(b.dataset.target);
   el.value=(el.value.trim()?el.value.trim()+' ':'')+alts[0]; el.dispatchEvent(new Event('input'));
-},'Micro chưa nghe được. Bạn gõ câu trả lời nhé.');
+},'Micro chưa nghe được. Bạn gõ câu trả lời nhé.',null,b.dataset.dai);
 // Cặp âm tối thiểu (MINIMAL_PAIRS) chứa từ mẫu t mà từ còn lại có trong ws (các từ máy nghe được, đã normSay và tách từ).
 // Nhiều cặp khớp (vd ship: sheep, sip) thì lấy cặp có từ còn lại đứng sớm nhất trong ws; không có thì null.
 // Nhóm '/ɪ/ – /iː/': âm thứ nhất thuộc từ 1, âm thứ hai thuộc từ 2 → ts = âm của t. Nhóm không có ký hiệu (vd 'Âm cuối') → ts=''.
