@@ -11,7 +11,7 @@
 
 const MAX_PROMPT = 8000;
 const MAX_TOKENS = 1500;
-const TIMEOUT_MS = 25000;
+const TIMEOUT_MS = 20000; // mỗi nguồn; hai nguồn cộng lại phải dưới 45 giây mà ai() ở js/loi.js chờ
 const SYSTEM = 'You are a friendly English tutor for Vietnamese learners. Reply with ONE valid JSON object only, no markdown, no extra text.';
 
 const json = (data, status = 200) =>
@@ -28,7 +28,13 @@ const PROVIDERS = [
     model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
     ready: (env) => Boolean(env.AI),
     async run(env, prompt) {
-      const out = await env.AI.run(this.model, { messages: messages(prompt), max_tokens: MAX_TOKENS, temperature: 0.4 });
+      // env.AI.run có thể treo lâu: hẹn giờ để còn chuyển sang Groq.
+      let hen;
+      const quaGio = new Promise((_, reject) => { hen = setTimeout(() => reject(new DOMException('quá thời gian chờ', 'TimeoutError')), TIMEOUT_MS); });
+      const out = await Promise.race([
+        env.AI.run(this.model, { messages: messages(prompt), max_tokens: MAX_TOKENS, temperature: 0.4 }),
+        quaGio,
+      ]).finally(() => clearTimeout(hen));
       const r = out?.response;
       return typeof r === 'string' ? r : r ? JSON.stringify(r) : '';
     },

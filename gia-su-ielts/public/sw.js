@@ -1,6 +1,6 @@
 // Service worker: mở được khi mất mạng; riêng /api/ và /quan-tri/ luôn đi qua mạng, không lưu cache.
 // Thêm, đổi tên hay xóa file trong public/ thì cập nhật SHELL và tăng số phiên bản CACHE.
-const CACHE = 'gia-su-ielts-v11';
+const CACHE = 'gia-su-ielts-v12';
 const SHELL = [
   '/',
   '/index.html',
@@ -52,15 +52,18 @@ self.addEventListener('fetch', (e) => {
   // Trang quản trị: không đi qua service worker, không lưu cache.
   if (url.pathname === '/quan-tri' || url.pathname.startsWith('/quan-tri/')) return;
 
-  // Trang chính: ưu tiên mạng nhưng chỉ chờ tối đa 3 giây. Quá 3 giây hoặc mất mạng thì dùng
-  // /index.html đã lưu; fetch vẫn chạy tiếp ở nền để cập nhật bản lưu cho lần mở sau.
-  // Chỉ lưu làm /index.html khi đúng là trang chính (/ hoặc /index.html) và tải thành công.
-  if (req.mode === 'navigate') {
-    const trangChinh = url.pathname === '/' || url.pathname === '/index.html';
+  // Trang chính, js, css: ưu tiên mạng nhưng chỉ chờ tối đa 3 giây. Quá 3 giây hoặc mất mạng thì
+  // dùng bản đã lưu; fetch vẫn chạy tiếp ở nền để cập nhật bản lưu cho lần mở sau.
+  // js/css phải đi cùng kiểu với trang chính, nếu không sau deploy HTML mới chạy với JS cũ.
+  // Trang: chỉ lưu làm /index.html khi đúng là trang chính (/ hoặc /index.html).
+  const trang = req.mode === 'navigate';
+  if (trang || /\.(js|css)$/.test(url.pathname)) {
+    const khoa = trang ? '/index.html' : req;
+    const duocLuu = !trang || url.pathname === '/' || url.pathname === '/index.html';
     const net = fetch(req).then((res) => {
-      if (trangChinh && res.ok) {
+      if (duocLuu && res.status === 200) {
         const copy = res.clone(); // sao chép ngay, trước khi trình duyệt đọc res
-        e.waitUntil(caches.open(CACHE).then((c) => c.put('/index.html', copy)));
+        e.waitUntil(caches.open(CACHE).then((c) => c.put(khoa, copy)));
       }
       return res;
     });
@@ -68,17 +71,18 @@ self.addEventListener('fetch', (e) => {
     const quaGio = new Promise((_, reject) => setTimeout(() => reject(new Error('quá 3 giây')), 3000));
     e.respondWith(
       Promise.race([net, quaGio])
+        // js/css mà máy chủ trả lỗi thì cũng dùng bản đã lưu.
+        .then((res) => (trang || res.status === 200 ? res : Promise.reject(new Error('lỗi ' + res.status))))
         // Chưa có bản lưu (lần đầu mở) thì tiếp tục chờ mạng.
-        .catch(() => caches.match('/index.html').then((hit) => hit || net))
+        .catch(() => caches.match(khoa).then((hit) => hit || net))
     );
     return;
   }
 
-  // Các file khác (css, js, icon, data…): có bản lưu thì trả ngay, đồng thời tải bản mới ở nền
-  // và cập nhật bản lưu khi res.ok. Chưa có bản lưu thì lấy từ mạng.
-  // Đánh đổi: sau khi deploy, người dùng thấy dữ liệu mới từ lần mở thứ hai.
+  // Các file khác (icon, manifest…): có bản lưu thì trả ngay, đồng thời tải bản mới ở nền
+  // và cập nhật bản lưu khi tải được (200). Chưa có bản lưu thì lấy từ mạng.
   const net = fetch(req).then((res) => {
-    if (res.ok) {
+    if (res.status === 200) {
       const copy = res.clone(); // sao chép ngay, trước khi trình duyệt đọc res
       e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy)));
     }
