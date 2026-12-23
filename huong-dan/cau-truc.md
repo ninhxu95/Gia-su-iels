@@ -42,7 +42,7 @@ gia-su-ielts/
       nhap-mon.js           PAGES.start, starterCard, showOnboard (hướng dẫn lần đầu)
       tien-do.js            PAGES.progress, sổ lỗi
       tai-lieu.js           PAGES.docs
-      cai-dat.js            PAGES.settings, maCard (ô nhập mã truy cập gia sư AI)
+      cai-dat.js            PAGES.settings, maCard (ô nhập mã truy cập gia sư AI), tải bản sao và khôi phục tiến độ (dungBanSao kiểm tra file; đổi định dạng S thì sửa theo)
       nn1.js                NN_HP, HP (học phần đang mở), PAGES.nn1… (Ôn thi NN), tiến độ S.nn1…, nút thi thử, nn1Home, nn1Quiz
       nn1-nghe.js           NN1_TAB.nghe, PRON.nn1… (Phát âm theo Unit)
       nn1-noi.js            NN1_TAB.noi (tình huống, câu nối, thi nói thử)
