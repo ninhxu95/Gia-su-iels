@@ -72,8 +72,8 @@ function nn1Home(){
 
 // ---------- bộ câu hỏi luyện ----------
 // Câu trong dữ liệu NN1: [câu, [phương án], chỉ số đáp án đúng, giải thích]. Phương án được xáo khi hiện.
-// kind quyết định loại lỗi trong sổ lỗi và kỹ năng thống kê: [loại lỗi ('' = không ghi), kỹ năng trong SKILLS].
-const NN1_KIND = {gram:['gram','grammar'], vocab:['vocab','vocab'], read:['read','reading'], med:['med','vocab'], listen:['','listening'], pron:['pron','pron']};
+// kind quyết định loại lỗi trong sổ lỗi và kỹ năng thống kê: [loại lỗi, kỹ năng trong SKILLS].
+const NN1_KIND = {gram:['gram','grammar'], read:['read','reading'], med:['med','vocab']};
 function nn1Item(raw){
   const [q,opts,ans,ex]=raw, order=shuffle(opts.map((_,i)=>i));
   return {q:esc(q).replace(/___/g,'<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>'), opts:order.map(i=>esc(opts[i])), ans:order.indexOf(ans), explain:esc(ex), raw, order};
@@ -87,7 +87,7 @@ function nn1Quiz(title,list,kind,rec,ctx){
   launch(()=>({title, items:list.map(nn1Item),
     onAnswer:(it,ok,j)=>{
       stat(sk,ok);
-      if(ok||!mt) return;
+      if(ok) return;
       const [q,opts,ans,ex]=it.raw, picked=j!=null?opts[it.order[j]]:'';
       if(kind==='read') addMistake(mt,picked,opts[ans],(ctx?ctx+' · ':'')+'Câu hỏi: '+q+' · '+ex,opts[ans]);
       else addMistake(mt,picked?nn1Fill(q,picked):'',nn1Fill(q,opts[ans]),(ctx?ctx+' · ':'')+ex,nn1Fill(q,opts[ans]));

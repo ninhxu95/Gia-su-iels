@@ -5,24 +5,24 @@
 const NN1_EXAM_URL = 'https://luyen-de-hmtu.pages.dev/17/';
 const NN1_EXAM_NAME = 'Module Ing Lịch · Tiếng Anh 1';
 
-// Mỗi Unit: n, tên tiếng Anh, tên tiếng Việt, 2 điểm ngữ pháp [id, tên], chủ đề đọc, nghe, phát âm.
+// Mỗi Unit: n, tên tiếng Anh, tên tiếng Việt, 2 điểm ngữ pháp [id, tên], chủ đề đọc, phát âm.
 // id ngữ pháp phải trùng id trong NN1_U[n].grammar.
 const NN1_UNITS = [
   {n:1, t:'Lifestyle', vi:'Lối sống',
    gram:[['u1-ps','Hiện tại đơn: nói về thói quen'],['u1-pspc','Hiện tại đơn và hiện tại tiếp diễn']],
-   read:'Thiên nhiên và sức khỏe', listen:'Khám sức khỏe', pron:'Từ một âm tiết và nhiều âm tiết'},
+   read:'Thiên nhiên và sức khỏe', pron:'Từ một âm tiết và nhiều âm tiết'},
   {n:2, t:'Competitions', vi:'Thi đấu',
    gram:[['u2-modal','Động từ chỉ quy tắc: must, have to, can, can\'t, don\'t have to'],['u2-ing','Cách dùng V-ing']],
-   read:'Thể thao', listen:'Sở thích', pron:'Âm câm thường gặp'},
+   read:'Thể thao', pron:'Âm câm thường gặp'},
   {n:3, t:'Transport', vi:'Giao thông',
    gram:[['u3-comp','So sánh hơn và so sánh nhất'],['u3-mod','Từ bổ nghĩa cho so sánh: much, a bit, far…']],
-   read:'Giao thông', listen:'Giao thông', pron:'Ngữ điệu câu hỏi lựa chọn'},
+   read:'Giao thông', pron:'Ngữ điệu câu hỏi lựa chọn'},
   {n:4, t:'Challenges', vi:'Thử thách',
    gram:[['u4-past','Quá khứ đơn'],['u4-pspc','Quá khứ đơn và quá khứ tiếp diễn']],
-   read:'Thử thách trí não', listen:'Kể chuyện, sự kiện đã xảy ra', pron:'Ngữ điệu câu hỏi phản hồi'},
+   read:'Thử thách trí não', pron:'Ngữ điệu câu hỏi phản hồi'},
   {n:5, t:'The environment', vi:'Môi trường',
    gram:[['u5-quant','Lượng từ'],['u5-art','Mạo từ a/an/the và khi không dùng mạo từ']],
-   read:'Môi trường', listen:'Đặt hàng online', pron:'Ngữ điệu thân thiện'},
+   read:'Môi trường', pron:'Ngữ điệu thân thiện'},
 ];
 
 // Nội dung từng Unit: data/nn1-u1.js … nn1-u5.js gán NN1_U[1] … NN1_U[5].

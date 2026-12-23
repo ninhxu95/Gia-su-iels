@@ -19,7 +19,7 @@ const DAILY_GOAL = 30;
 const SKILLS = {pron:'Phát âm',vocab:'Từ vựng',sentence:'Đặt câu',grammar:'Ngữ pháp',writing:'Viết',speaking:'Nói',listening:'Nghe',reading:'Đọc'};
 const MISTAKE_TYPES = {pron:'Phát âm',vocab:'Từ vựng / chính tả',gram:'Ngữ pháp',read:'Đọc hiểu',med:'Thuật ngữ Y'};
 const TASKS = [
-  {k:'pron',min:5,t:'Luyện phát âm',d:'Bài tiếp theo trong lộ trình'},
+  {k:'pron',min:5,t:'Luyện phát âm'},
   {k:'review',min:7,t:'Ôn từ đến hạn',go:'#/vocab/review'},
   {k:'new',min:6,t:'5 từ mới',d:'Học theo chủ đề, nghe và kiểm tra',go:'#/vocab/new'},
   {k:'sent',min:5,t:'Đặt 2 câu cho gia sư sửa',go:'#/vocab/sentence'},
@@ -562,7 +562,6 @@ ACT.theme = ()=>{S.settings.theme=S.settings.theme==='dark'?'light':'dark'; pref
 ACT['theme-set'] = el=>{S.settings.theme=el.dataset.v; prefChanged()};
 // Mã truy cập gia sư AI (xem mục gia sư AI ở trên)
 ACT['ma-giu'] = b=>sendCode(b.closest('.ma-form'),true);
-ACT['ma-nhap'] = ()=>askCode('');
 ACT['ma-thoat'] = ()=>openModal(`<h2 style="padding-right:40px">Bỏ mã trên máy này?</h2><p class="muted">Máy này sẽ không dùng được gia sư AI nữa và nhả 1 lượt thiết bị của mã. Muốn dùng lại thì nhập lại mã.</p><div class="row"><button class="btn pri" data-act="ma-thoat-ok">Bỏ mã</button><button class="btn ghost" data-act="close">Thôi</button></div>`);
 ACT['ma-thoat-ok'] = async()=>{
   try{await fetch('/api/ma/thoat',{method:'POST',cache:'no-store'})}catch(e){return toast('Không kết nối được máy chủ — kiểm tra mạng nhé.')}

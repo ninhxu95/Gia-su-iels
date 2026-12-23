@@ -132,7 +132,7 @@ Quản trị viên (cookie `gs_admin`) dùng AI không cần KV.
 
 ## Phía app
 
-- `js/loi.js`, mục gia sư AI: `AIST.student`, `AI_LABEL.need` ("Cần mã"), `aiDot`, `maStatus`, `maForm`, `askCode` (hộp nhập mã, dùng `openModal`), `sendCode`. Các nút `ACT['ma-giu']`, `ACT['ma-nhap']`, `ACT['ma-thoat']`, `ACT['ma-thoat-ok']` nằm ở mục điều hướng (sau khi có `ACT`).
+- `js/loi.js`, mục gia sư AI: `AIST.student`, `AI_LABEL.need` ("Cần mã"), `aiDot`, `maStatus`, `maForm`, `askCode` (hộp nhập mã, dùng `openModal`), `sendCode`. Các nút `ACT['ma-giu']`, `ACT['ma-thoat']`, `ACT['ma-thoat-ok']` nằm ở mục điều hướng (sau khi có `ACT`).
 - `ai()` gặp 401 thì đổi chấm trạng thái sang "Cần mã" và mở hộp nhập mã.
 - `js/cai-dat.js`: `maCard()` trong thẻ Gia sư AI, gồm trạng thái ("Chưa có mã", "Đã kích hoạt: <tên>", "Mã bị khóa / quá số thiết bị"), ô nhập mã, nút "Bỏ mã trên máy này".
 - `app.css`: `.dot.need` (vòng rỗng), `.ma-msg`.
