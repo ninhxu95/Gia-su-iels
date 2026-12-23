@@ -17,7 +17,6 @@ tools/
   kiem-tra-nn1.mjs          kiểm tra dữ liệu Ôn thi NN1 (định dạng, giải thích, số lượng)
   thu-micro.mjs             giả lập micro: listen(), ACT.mic, ACT.check với SpeechRecognition giả, đồng hồ giả
   thu-cham.mjs              giả lập chấm "Nói thử": 3 mức, cặp âm, độ dài câu báo
-  .goc/index.html           bản index.html gốc trước khi tách — chỉ có trên máy, không commit
 gia-su-ielts/
   .dev.vars                 (tự tạo, không commit) khóa để chạy thử AI bằng wrangler
   public/                   ← THƯ MỤC OUTPUT CỦA CLOUDFLARE PAGES (chỉ thư mục này được deploy)
@@ -149,7 +148,7 @@ Vì sao chạy được khi tách thành nhiều file:
 - `node tools/thu-micro.mjs`: giả lập phần micro của `js/loi.js` (đoạn `// ---------- micro` và `ACT.mic`, `ACT.check`) bằng `SpeechRecognition` giả và đồng hồ giả, phải báo ĐẠT. Chạy sau mỗi lần sửa `listen()`. Có các ca riêng cho iPhone: lượt trước chưa `onend`, dùng lại đối tượng (`?mic=log&reuse=0`), mở lại khi `onaudiostart` quá nhanh (nhóm K, L), bấm "Nói thử" 2–3 lần liên tiếp (nhóm M). Mặc định đọc `js/loi.js` và `data/phat-am.js` của repo; muốn thử bản khác thì `node tools/thu-micro.mjs <loi.js> [phat-am.js]`.
 - `node tools/thu-cham.mjs`: giả lập phần chấm "Nói thử" (`pronPair`, `pronTip`, `ACT.check`): Chuẩn / Gần đúng / Chưa đúng, cặp âm trong `MINIMAL_PAIRS`, chấm sớm, câu báo ≤ 120 ký tự cho cả 21 cặp hai chiều. Thêm `--in-cau` để in 42 câu báo "Chưa đúng". Chạy sau mỗi lần sửa phần chấm hoặc `MINIMAL_PAIRS`, `IPA_CHART`.
 - `node tools/kiem-tra-tach.mjs --cau-truc`: chạy sau mỗi lần thêm hay đổi file.
-  - Bước 4: `SHELL` khớp `index.html`, mọi file đều có.
-  - Bước 5: `public/` không có `.md`, `.dev.vars`, `.env`, `.wrangler`, và có `_worker.js` ở gốc.
-- `node tools/kiem-tra-tach.mjs` (đủ 5 bước, cần `tools/.goc/index.html`): bước 1–3 so với bản gốc trước khi tách, chỉ có ý nghĩa cho lần tách file. Sau khi đã sửa code hay dữ liệu thì các bước này sẽ báo khác, đó là điều bình thường.
+  - Bước 1: tên khai báo ở cấp ngoài cùng (`const`, `let`, `function`…) không trùng giữa các file script.
+  - Bước 2: `SHELL` khớp `index.html`, mọi file đều có.
+  - Bước 3: `public/` không có `.md`, `.dev.vars`, `.env`, `.wrangler`, và có `_worker.js` ở gốc.
 - Thử trên máy: `npx http-server gia-su-ielts/public -p 8765 -a 127.0.0.1 -c-1` rồi mở `http://127.0.0.1:8765`.
