@@ -17,7 +17,7 @@ const nn1NgheLv = id=>Math.min(3,nn1().l[id]||0);
 // Chọn 2 giọng cho 2 người nói: giọng 1 theo cài đặt như speak(); giọng 2 là giọng Anh khác. Không có thì đổi pitch.
 function nn1NgheVoices(){
   const list=voicesFor(S.settings.accent);
-  const v1=list.find(x=>x.name===S.settings.voice)||list.find(x=>/enhanced|premium|natural/i.test(x.name))||list[0]||null;
+  const v1=giongDoc()||null;
   const v2=list.find(x=>x!==v1&&x.name!==(v1&&v1.name)&&x.lang===(v1&&v1.lang))||list.find(x=>x!==v1)||null;
   return v2?{v:[v1,v2],p:[1,1]}:{v:[v1,v1],p:[1,0.8]};
 }

@@ -1,63 +1,7 @@
 // Thử logic CHẤM của "Nói thử" (ACT.check) trong js/loi.js: Chuẩn / Gần đúng / Chưa đúng, cặp âm, chấm sớm, nhật ký.
 // Chạy (từ thư mục gốc repo): node tools/thu-cham.mjs [loi.js] [phat-am.js] [--in-cau]
 //   mặc định dùng gia-su-ielts/public/js/loi.js và data/phat-am.js của repo; --in-cau in 42 câu báo "Chưa đúng" của các cặp âm.
-import fs from 'node:fs';
-import vm from 'node:vm';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-
-const ARGS = process.argv.slice(2).filter(a => !a.startsWith('--'));
-const LOI = ARGS[0] || join(ROOT, 'gia-su-ielts/public/js/loi.js');
-const DATA = ARGS[1] || join(ROOT, 'gia-su-ielts/public/data/phat-am.js');
-const src = fs.readFileSync(LOI, 'utf8');
-const dataSrc = fs.readFileSync(DATA, 'utf8');
-const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error('không tìm thấy ' + a); return src.slice(i, j); };
-// data (const MINIMAL_PAIRS, IPA_CHART...) + normSay + micro + ACT.mic/ACT.check ghép thành MỘT script
-const CODE = dataSrc + '\n' + cut('// ---------- micro', '// ---------- gia sư AI') + '\n' + cut('ACT.mic = ', '// ---------- bộ máy câu hỏi');
-
-function makeEnv({ search = '', ua = '' } = {}) {
-  let now = 0, seq = 0; const timers = new Map();
-  const setTimeout = (f, ms = 0) => { const id = ++seq; timers.set(id, { t: now + ms, f }); return id; };
-  const clearTimeout = id => timers.delete(id);
-  const advance = ms => { const end = now + ms; for (;;) { let best = null; for (const [id, x] of timers) if (x.t <= end && (!best || x.t < best[1].t)) best = [id, x]; if (!best) break; timers.delete(best[0]); now = best[1].t; best[1].f(); } now = end; };
-
-  const log = [], toasts = [], toastMs = [], stats = [], mistakes = [], body = [], created = [];
-  class MockSR {
-    constructor() { this.onaudiostart = null; this.onstart = null; this.onresult = null; this.onerror = null; this.onend = null; this.running = false; MockSR.all.push(this); }
-    start() { if (this.running) { const e = new Error('x'); e.name = 'InvalidStateError'; throw e; } this.running = true; MockSR.last = this; log.push('start'); }
-    stop() { log.push('stop'); setTimeout(() => this.end(), 50); }
-    abort() { log.push('abort'); setTimeout(() => { this.err('aborted'); this.end(); }, 10); }
-    audio(ms = 200) { advance(ms); this.onaudiostart && this.onaudiostart(); }
-    speech() { this.onspeechstart && this.onspeechstart(); }
-    // alts: mỗi phần tử là chuỗi hoặc {transcript, confidence}
-    res(alts, isFinal) { const r = alts.map(t => typeof t === 'string' ? { transcript: t } : t); r.isFinal = isFinal; this.onresult && this.onresult({ results: [r] }); }
-    err(code) { this.onerror && this.onerror({ error: code }); }
-    end() { this.running = false; this.onend && this.onend(); }
-  }
-  MockSR.all = [];
-  const mkBtn = (html, data) => { const cls = new Set(); return { innerHTML: html, dataset: data, classList: { add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c) } }; };
-  const mkEl = tag => { const el = { tag, style: {}, innerHTML: '', value: '', pre: { textContent: '' }, listeners: {}, append() {}, setAttribute() {}, select() {}, remove() {}, addEventListener(t, f) { this.listeners[t] = f; }, querySelector() { return this.pre; } }; created.push(el); return el; };
-  let toastEl = null;
-  const textarea = { value: 'I', dispatchEvent() {} };
-  const synth = { speaking: false, pending: false, cancel: () => log.push('cancel') };
-  const ctx = {
-    window: { SpeechRecognition: MockSR }, S: { settings: { accent: 'en-US' } }, TTS: true,
-    speechSynthesis: synth, location: { search }, performance: { now: () => now },
-    navigator: { userAgent: ua, clipboard: { writeText: () => ({ then: f => f() }) } },
-    ICON: { mic: '🎤' }, esc: s => String(s), stat: (k, ok) => stats.push(ok), addMistake: (...a) => mistakes.push(a),
-    toast: (m, ms) => { toasts.push(m); toastMs.push(ms); toastEl = { children: [], append(c) { this.children.push(c); } }; },
-    $: s => (s === '#toast .toast' ? toastEl : null),
-    document: { createElement: t => (t === 'small' ? { textContent: '' } : mkEl(t)), getElementById: () => textarea, body: { append: e => body.push(e) }, execCommand() {} },
-    Event: class { constructor(t) { this.type = t; } },
-    setTimeout, clearTimeout, ACT: {}, console,
-  };
-  vm.createContext(ctx);
-  vm.runInContext(CODE + '\n;this.__lines=()=>micLines; this.__IPA=()=>IPA_CHART; this.__PAIRS=()=>MINIMAL_PAIRS; this.__norm=normSay;', ctx);
-  const lastToast = () => toasts.length ? toasts.at(-1) + (toastEl.children[0] ? toastEl.children[0].textContent : '') : '';
-  return { ctx, MockSR, advance, log, toasts, toastMs, stats, mistakes, mkBtn, lastToast, cur: () => MockSR.last, body };
-}
+import { makeEnv } from './gia-micro.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✔ ' + msg); } else { fail++; console.log('  ✘ ' + msg); } };

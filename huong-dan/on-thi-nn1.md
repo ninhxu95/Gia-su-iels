@@ -71,11 +71,8 @@ S.nn1 = {plan:{0:true,…}, g:{'u1-ps':9}, r:{'u1-r1':4}, l:{'u1-l1':2}, s:{'u1-
 | kind | Loại lỗi (`MISTAKE_TYPES`) | Kỹ năng (`SKILLS`) |
 |---|---|---|
 | `gram` | `gram` | `grammar` |
-| `vocab` | `vocab` | `vocab` |
 | `read` | `read` (Đọc hiểu) | `reading` |
 | `med` | `med` (Thuật ngữ Y) | `vocab` |
-| `listen` | không ghi | `listening` |
-| `pron` | `pron` | `pron` |
 
 Câu có chỗ trống `___` thì sổ lỗi ghi cả câu đã điền: câu sai → câu đúng. Lỗi chép chính tả ghi vào loại `vocab`.
 

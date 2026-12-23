@@ -17,7 +17,7 @@ PAGES.settings = ()=>{
   const s=S.settings, vs=voicesFor(s.accent);
   return `<div class="stack">
   <div class="card stack"><h3>Mục tiêu</h3><div class="grid g3">
-    <div class="field"><label for="set-band">Band IELTS mục tiêu</label><select id="set-band" data-set="band">${['4.0','4.5','5.0','5.5','6.0','6.5','7.0','7.5'].map(b=>opt(b,s.band)).join('')}</select></div>
+    <div class="field"><label for="set-band">Band IELTS mục tiêu</label><select id="set-band" data-set="band">${BANDS.map(b=>opt(b,s.band)).join('')}</select></div>
     <div class="field"><label for="set-months">Thời gian (tháng)</label><input type="number" inputmode="numeric" min="1" max="36" id="set-months" data-set="months" value="${esc(s.months)}"></div>
     <div class="field"><label for="set-level">Trình độ hiện tại</label><select id="set-level" data-set="level">${LEVELS.map(l=>opt(l,s.level)).join('')}</select></div>
   </div></div>

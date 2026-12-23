@@ -7,7 +7,6 @@
 - Chỉ `gia-su-ielts/public/` được deploy. `huong-dan/`, `tools/`, `CLAUDE.md` nằm ngoài nên không lên web.
 - **Không tạo thêm project Cloudflare mới**: project mới có tên miền mới, mà tiến độ người học (localStorage) gắn với tên miền, nên người dùng sẽ mất tiến độ. Tên miền `*.pages.dev` không đổi được sau khi tạo; lần đổi từ `gia-su-iels` (gõ thiếu chữ "t") sang `gia-su-ielts` làm được vì lúc đó chưa có người dùng.
 - `_worker.js` phải nằm ở **gốc** thư mục output (`public/_worker.js`).
-- `tools/.goc/` (bản gốc dùng để so khi tách file) chỉ có trên máy, không commit, không deploy.
 - Trước khi gộp: `node tools/kiem-tra-tach.mjs --cau-truc` phải báo **ĐẠT**.
 
 ## Kiểm tra sau mỗi lần deploy

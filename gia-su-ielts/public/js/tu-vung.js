@@ -188,7 +188,7 @@ function renderFix(d,orig,box){
   box.innerHTML=`<div class="fb ${d.correct?'ok':'no'}">${d.correct?'✓ Câu đúng rồi! 👏':'Có vài chỗ cần sửa — xem bên dưới nhé.'}</div>
   <dl class="kv"><dt>Câu của bạn</dt><dd class="en">${marked}</dd>
   <dt>Câu đã sửa</dt><dd><b class="en">${esc(fixed)}</b> ${sayBtn(fixed)}<div class="vi">${esc(d.vi||'')}</div></dd></dl>
-  ${errs.map(e=>`<div class="err"><span class="en"><mark class="bad">${esc(e.wrong)}</mark> → <mark>${esc(e.right)}</mark></span> <span class="tag">${e.type==='grammar'?'Ngữ pháp':e.type==='spelling'?'Chính tả':'Từ vựng'}</span><div>${esc(e.explain)}</div></div>`).join('')}
+  ${errs.map(e=>dongLoi(e,` <span class="tag">${e.type==='grammar'?'Ngữ pháp':e.type==='spelling'?'Chính tả':'Từ vựng'}</span>`)).join('')}
   ${d.better?`<dl class="kv"><dt>Cách nói hay hơn (band ${esc(S.settings.band)})</dt><dd><span class="en">${esc(d.better)}</span> ${sayBtn(d.better)}</dd></dl>`:''}
   ${pron.length?`<dl class="kv"><dt>Từ dễ đọc sai</dt>${pron.map(p=>`<dd><b class="en">${esc(p.word)}</b> <span class="ipaf">${esc(p.ipa)}</span> ${sayBtn(p.word)} ${esc(p.tip)}</dd>`).join('')}</dl>`:''}
   ${d.tip?`<p class="muted">💡 ${esc(d.tip)}</p>`:''}`;
