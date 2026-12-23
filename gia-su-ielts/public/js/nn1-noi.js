@@ -210,7 +210,7 @@ function nn1NoiThuHtml(){
     <p class="muted" style="margin:6px 0 0">Máy đóng vai giám khảo và bạn cặp. Bạn nói, máy ghi lại chữ nghe được. Cuối bài bạn tự chấm 4 tiêu chí, hoặc nhờ gia sư AI chấm.</p></div>
   <div class="soft"><b>Trước khi bắt đầu</b><ul class="small" style="margin:6px 0 0;padding-left:20px">
     <li>Tìm chỗ yên tĩnh, bật tiếng loa, nói to và rõ.</li>
-    <li>Mỗi lần bấm <b>Nói</b>, micro nghe tối đa <b>7 giây</b>. Bấm lại để dừng sớm, hoặc bấm nhiều lần để nói tiếp.</li>
+    <li>Mỗi lần bấm <b>Nói</b>, micro nghe tối đa <b>30 giây</b>, bạn cứ nghỉ lấy hơi; im lặng khoảng <b>2,5 giây</b> thì micro tự dừng. Bấm lại để dừng sớm, hoặc bấm nhiều lần để nói tiếp.</li>
     <li>Nghe chưa rõ: bấm <b>Nhắc lại</b>, hoặc <b>Hỏi lại</b> để máy nhắc chậm hơn và ghi vào bài là bạn đã hỏi lại (đây là điểm cộng tương tác).</li>
     <li>Bấm <b>Xong lượt → tiếp</b> để máy nói câu sau. Đồng hồ đếm ngược từ 6:00 khi bấm bắt đầu.</li>
     ${SR?'':'<li>Trình duyệt này chưa có micro nhận giọng: bạn gõ câu trả lời vào ô.</li>'}</ul></div>
@@ -244,7 +244,7 @@ function nn1NoiRunHtml(){
       ${talk?'<button class="btn sm ghost" data-act="nn1-noi-ask">Hỏi lại: Sorry, could you say that again?</button>':''}</div>
     ${talk?`<div class="soft" style="margin-top:12px"><b>Gợi ý:</b> ${esc(t.hint)}</div>
     <div class="field" style="margin-top:12px"><label for="noi-ans">Bạn nói (chữ nghe được sẽ nối vào đây, bạn cũng có thể gõ)</label><textarea id="noi-ans" placeholder="Bấm Nói và trả lời bằng tiếng Anh…" autocapitalize="sentences">${esc(E.buf||'')}</textarea></div>
-    <div class="row" style="margin-top:10px">${micBtn('noi-ans')}</div>`
+    <div class="row" style="margin-top:10px">${micBtn('noi-ans',true)}</div>`
     :'<p class="small muted" style="margin:12px 0 0">Lượt này chỉ cần nghe. Bấm tiếp khi sẵn sàng.</p>'}
     <div class="row" style="margin-top:16px"><button class="btn pri" data-act="nn1-noi-next2">${last?'Kết thúc bài thi ✓':talk?'Xong lượt → tiếp':'Tiếp →'}</button>
       ${last?'':'<button class="btn ghost" data-act="nn1-noi-end">Kết thúc sớm</button>'}</div>

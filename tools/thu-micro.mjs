@@ -311,6 +311,27 @@ both('H4. ACT.mic với câu tạm: không chấm sớm, chờ 0,8 giây', E => 
   ok(E.stats.length === 0 && E.mistakes.length === 0, 'không chấm');
 });
 
+// Nhiều kết quả trong một sự kiện: [[chữ, isFinal], …]
+const resN = (r, l) => r.onresult({ results: l.map(([t, f]) => Object.assign([{ transcript: t }], { isFinal: f })) });
+both('H4b. Lượt dài (thi nói): nghỉ 2 giây vẫn nghe tiếp, im lặng 2,5 giây mới dừng', E => {
+  const b = E.mkBtn('🎤 Nói', { target: 'ss', dai: '1' });
+  E.ctx.ACT.mic(b); const r = E.cur(); r.audio(); r.speech();
+  ok(r.continuous === true, 'continuous=true');
+  resN(r, [['like tea', true]]); ok(nStop(E) === 0 && E.textarea.dispatched === 0, 'xong câu đầu (isFinal) chưa dừng');
+  E.advance(2000); resN(r, [['like tea', true], ['because it is good', false]]);
+  E.advance(2490); ok(nStop(E) === 0, 'im lặng 2490 ms chưa stop()');
+  E.advance(10); ok(nStop(E) === 1, 'im lặng 2500 ms: stop()');
+  E.advance(200); ok(E.textarea.value === 'I like tea because it is good' && E.textarea.dispatched === 1, '"' + E.textarea.value + '", điền 1 lần');
+  E.advance(40000); ok(nStop(E) === 1 && E.textarea.dispatched === 1, 'về sau không dừng/điền thêm');
+});
+both('H4c. Lượt dài: nói liên tục thì dừng ở 30 giây; kết quả cộng dồn (Chrome Android) không bị lặp chữ', E => {
+  E.ctx.ACT.mic(E.mkBtn('🎤 Nói', { target: 'ss', dai: '1' })); const r = E.cur(); r.audio(200);
+  for (let i = 0; i < 29; i++) { resN(r, [['like', true], ['like green', true], ['Like green tea', true]]); E.advance(1000); }
+  ok(nStop(E) === 0, 'ở 29,2 giây chưa dừng');
+  resN(r, [['like', true], ['like green', true], ['Like green tea', true]]); E.advance(800); ok(nStop(E) === 1, 'ở 30 giây: stop()');
+  E.advance(200); ok(E.textarea.value === 'I Like green tea' && E.textarea.dispatched === 1, '"' + E.textarea.value + '"');
+});
+
 both('H5. Hết 5 giây không nghe thấy: stop() ở 5000 ms sau audio, báo câu mới', E => {
   const b = E.mkBtn('🎤 Nói thử', { t: 'ship' });
   E.ctx.ACT.check(b); const r = E.cur(); r.abortedOnStop = true;
