@@ -3,7 +3,7 @@
 /* =====================================================================
    PHÁT ÂM
    ===================================================================== */
-const PRON_TABS = [['path','Lộ trình 10 bài'],['ipa','Bảng IPA đầy đủ'],['pairs','Cặp âm'],['endings','Âm cuối & -s/-ed'],['stress','Trọng âm & ngữ điệu'],['quiz','Nghe đoán âm'],['nn1','Theo Unit (NN1)']];
+const PRON_TABS = [['path','Lộ trình 10 bài'],['ipa','Bảng IPA đầy đủ'],['pairs','Cặp âm'],['endings','Âm cuối & -s/-ed'],['stress','Trọng âm & ngữ điệu'],['quiz','Nghe đoán âm']];
 const PRON = {};
 PAGES.pron = a=>{const t=PRON[a[0]]?a[0]:'path'; return tabs('pron',PRON_TABS,t)+PRON[t](a.slice(1))};
 const wordBtns = list=>list.split(' ').map(w=>`<button class="btn ghost sm en" data-act="say" data-t="${w}">${w}</button>`).join(' ');
@@ -37,12 +37,12 @@ ACT['lesson-quiz'] = el=>{
 };
 
 PRON.ipa = ()=>`<div class="card" id="ipaInfo" style="position:sticky;top:calc(env(safe-area-inset-top) + 66px);z-index:5"><b>Bấm vào một âm để nghe từ ví dụ.</b> <span class="muted">Chấm vàng = âm người Việt hay nhầm.</span></div>
-${Object.entries(IPA_CHART).map(([g,list])=>`<h3 style="margin:20px 0 10px">${g} <span class="small muted">(${list.length})</span></h3><div class="ipagrid">${list.map(([s,w,,h],i)=>`<button class="ipac ${h?'hard':''}" data-act="ipa" data-g="${esc(g)}" data-i="${i}"><span class="s">/${s}/</span><span class="w">${w}</span></button>`).join('')}</div>`).join('')}`;
+${Object.entries(IPA_CHART).map(([g,list])=>`<h3 style="margin:20px 0 10px">${g} <span class="small muted">(${list.length})</span></h3><div class="ipagrid">${list.map(([s,w,,h],i)=>`<button class="ipac ${h?'hard':''}" data-act="ipa" data-g="${esc(g)}" data-i="${i}" aria-pressed="false"><span class="s">/${s}/</span><span class="w">${w}</span></button>`).join('')}</div>`).join('')}`;
 ACT.ipa = el=>{
   const [s,w,tip,h]=IPA_CHART[el.dataset.g][+el.dataset.i];
   speak(w);
-  document.querySelectorAll('.ipac.sel').forEach(x=>x.classList.remove('sel'));
-  el.classList.add('sel');
+  document.querySelectorAll('.ipac.sel').forEach(x=>{x.classList.remove('sel'); x.setAttribute('aria-pressed','false')});
+  el.classList.add('sel'); el.setAttribute('aria-pressed','true');
   const c=WMAP[w];
   $('#ipaInfo').innerHTML=`<div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ipaf" style="font-size:38px;color:var(--pd);line-height:1">/${s}/</span><div style="flex:1;min-width:0"><b class="en" style="font-size:21px">${w}</b> ${c?`<span class="ipa">${c.ipa}</span>`:''}<div class="small">${tip}</div>${h?'<span class="tag gold" style="margin-top:6px">Người Việt hay nhầm</span>':''}</div><div class="row" style="flex-direction:column;gap:6px">${sayBtn(w)}${sayBtn(w,0.6)}</div></div>`;
 };

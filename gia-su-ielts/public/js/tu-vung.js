@@ -13,7 +13,7 @@ const VL = {q:'',lv:'',tp:'',n:60};
 VOCAB.list = ()=>{
   later(drawList);
   return `<div class="filters">
-    <input type="search" id="vq" placeholder="Tìm từ hoặc nghĩa…" value="${esc(VL.q)}" autocapitalize="off" autocomplete="off">
+    <input type="search" id="vq" placeholder="Tìm từ hoặc nghĩa…" aria-label="Tìm từ hoặc nghĩa" value="${esc(VL.q)}" autocapitalize="off" autocomplete="off">
     <select id="vlv" aria-label="Cấp"><option value="">Mọi cấp</option>${LIST_LEVELS.map(l=>`<option ${VL.lv===l?'selected':''}>${l}</option>`).join('')}</select>
     <select id="vtp" aria-label="Chủ đề"><option value="">Mọi chủ đề</option>${Object.entries(TOPICS).map(([k,v])=>`<option value="${k}" ${VL.tp===k?'selected':''}>${v}</option>`).join('')}</select>
   </div>
@@ -27,7 +27,7 @@ function drawList(){
   $('#vcount').textContent=list.length+' từ';
   $('#vlist').innerHTML=list.slice(0,VL.n).map(w=>{
     const st=S.words[w.w];
-    return `<div class="wrow" data-act="word" data-w="${esc(w.w)}"><span class="sdot ${st?(st.s>=LEARNED_AT?'m':'l'):''}"></span><div class="m"><b class="en">${esc(w.w)}</b> <span class="ipa">${esc(w.ipa)}</span> <span class="small muted">${esc(w.pos)}</span><span class="vi">${esc(w.vi)}</span></div><span class="tag">${w.lv}</span>${sayBtn(w.w)}</div>`;
+    return `<div class="wrow" data-act="word" data-w="${esc(w.w)}"><span class="sdot ${st?(st.s>=LEARNED_AT?'m':'l'):''}"></span><button class="m" data-act="word" data-w="${esc(w.w)}"><b class="en">${esc(w.w)}</b> <span class="ipa">${esc(w.ipa)}</span> <span class="small muted">${esc(w.pos)}</span><span class="vi">${esc(w.vi)}</span></button><span class="tag">${w.lv}</span>${sayBtn(w.w)}</div>`;
   }).join('')||'<p class="muted">Không tìm thấy từ nào.</p>';
   $('#vmore').classList.toggle('hide',list.length<=VL.n);
   const reset=()=>{VL.n=60; drawList()};
@@ -36,7 +36,7 @@ function drawList(){
   $('#vlv').onchange=e=>{VL.lv=e.target.value; reset()};
   $('#vtp').onchange=e=>{VL.tp=e.target.value; reset()};
 }
-ACT.vmore = ()=>{VL.n+=60; drawList()};
+ACT.vmore = ()=>{const n=VL.n; VL.n+=60; drawList(); $('#vlist').children[n].querySelector('.m').focus({preventScroll:true})}; // focus vào từ mới hiện đầu tiên
 
 // ---- thẻ từ ----
 const detailHTML = c=>`<dl class="kv">
@@ -53,7 +53,7 @@ function openWord(w){
   ${checkBtn(c.w)}
   <div class="row" style="margin:8px 0;gap:6px"><span class="tag">${c.lv}</span><span class="tag">${TOPICS[c.tp]}</span>${st?`<span class="tag ${st.s>=LEARNED_AT?'ok':'gold'}">${st.s>=LEARNED_AT?'Đã thuộc':'Đang học'} · ôn ${st.due<=dayNum()?'hôm nay':'sau '+(st.due-dayNum())+' ngày'}</span>`:''}</div>
   <p style="font-size:20px;margin:6px 0">${esc(c.vi)}</p>
-  <div id="wdetail">${c.ex?detailHTML(c):aiCardBtn(w,'wdetail')}</div>
+  <div id="wdetail"${c.ex?'':' role="status"'}>${c.ex?detailHTML(c):aiCardBtn(w,'wdetail')}</div>
   <div class="row" style="margin-top:16px">${st?'':`<button class="btn pri" data-act="learn" data-w="${esc(w)}">+ Thêm vào ôn tập</button>`}<a class="btn ghost" href="#/vocab/sentence/${encodeURIComponent(w)}">✍️ Đặt câu với từ này</a></div>`);
 }
 ACT.learn = el=>{const w=el.dataset.w; S.words[w]={s:0,due:dayNum(),ok:0,bad:0}; save(); toast('Đã thêm "'+w+'" vào lịch ôn'); openWord(w); if(route.p==='vocab'&&$('#vlist')) drawList()};
@@ -115,7 +115,7 @@ VOCAB.new = ()=>{
     <div class="row" style="gap:6px"><select id="nlv" style="width:auto" aria-label="Cấp">${LIST_LEVELS.map(l=>`<option ${l===lv?'selected':''}>${l}</option>`).join('')}</select>
     <select id="ntp" style="width:auto" aria-label="Chủ đề"><option value="">Theo thứ tự chủ đề</option>${topics.map(t=>`<option value="${t}" ${t===NW.tp?'selected':''}>${TOPICS[t]}</option>`).join('')}</select></div></div>
     <p class="muted small" style="margin:6px 0 0">Bấm loa nghe, nhắc lại to 2 lần${SR?', rồi bấm "Nói thử" để máy kiểm tra':''}. Xong thì làm bài kiểm tra nhỏ để đưa từ vào lịch ôn. Cấp ${lv} còn ${left} từ chưa học.</p></div>
-  ${NW.list.length?`<div class="grid g2" style="margin-top:14px">${NW.list.map((w,i)=>{const c=card(w.w); return `<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><b class="en" style="font-size:24px">${esc(w.w)}</b> <span class="ipa">${esc(c.ipa)}</span> <span class="muted small">${esc(w.pos)}</span><div style="font-size:18px">${esc(w.vi)}</div></div>${sayBtn(w.w)}${slowBtn(w.w)}</div>${checkBtn(w.w)}<div id="nd${i}">${c.ex?detailHTML(c):aiCardBtn(w.w,'nd'+i)}</div></div>`}).join('')}</div>
+  ${NW.list.length?`<div class="grid g2" style="margin-top:14px">${NW.list.map((w,i)=>{const c=card(w.w); return `<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><b class="en" style="font-size:24px">${esc(w.w)}</b> <span class="ipa">${esc(c.ipa)}</span> <span class="muted small">${esc(w.pos)}</span><div style="font-size:18px">${esc(w.vi)}</div></div>${sayBtn(w.w)}${slowBtn(w.w)}</div>${checkBtn(w.w)}<div id="nd${i}"${c.ex?'':' role="status"'}>${c.ex?detailHTML(c):aiCardBtn(w.w,'nd'+i)}</div></div>`}).join('')}</div>
   <div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="new-quiz">Kiểm tra ${NW.list.length} từ →</button></div>`
   :`<div class="card" style="margin-top:14px"><p class="muted" style="margin:0">🎉 Bạn đã học hết từ ${NW.tp?'chủ đề này':'cấp '+lv}. Chọn ${NW.tp?'chủ đề':'cấp'} khác ở trên nhé.</p></div>`}
   ${quizCard()}`;
@@ -127,30 +127,39 @@ document.addEventListener('change',e=>{
 ACT['new-quiz'] = ()=>{const list=NW.list.slice(); launch(()=>({title:'Kiểm tra từ mới',items:shuffle(list).map(w=>vItem(w,'mw')),onAnswer:(it,ok)=>grade(it.w,ok),onDone:()=>complete('new')}))};
 
 // ---- đặt câu cho AI sửa: theo khung (người mới) hoặc tự viết ----
-const SF = {mode:'',i:null};
+const SF = {mode:'',i:null,auto:''}; // auto: chữ trong ô do app điền hoặc câu vừa sửa xong, được phép ghi đè
 VOCAB.sentence = a=>{
   const w=a[0]?decodeURIComponent(a[0]):'', c=w?card(w):{}, mode=SF.mode||(isBeginner()?'frame':'free'), F=SF.i!=null?SENTENCE_FRAMES[SF.i]:null;
   later(()=>{$('#ss').oninput=e=>{S.drafts.sentence=e.target.value; saveSoon()}});
   return `<div class="card stack">
     <div><h3>Đặt câu cho gia sư sửa</h3><p class="muted small" style="margin:4px 0 0">Gia sư sửa lỗi, giải thích bằng tiếng Việt và chỉ ra từ dễ đọc sai. Hôm nay: <b>${today().sent||0}/2</b> câu.</p></div>
-    <nav class="tabs" style="margin:0"><button class="${mode==='frame'?'on':''}" data-act="sf-mode" data-m="frame">Theo khung câu (dễ)</button><button class="${mode==='free'?'on':''}" data-act="sf-mode" data-m="free">Tự viết</button></nav>
-    ${mode==='frame'?`<input type="hidden" id="sw" value="${esc(w)}"><div><div class="small muted" style="margin-bottom:6px">1. Chọn một khung câu${w?` để dùng từ <b class="en">${esc(w)}</b>`:''}:</div><div class="chips">${SENTENCE_FRAMES.map((f,i)=>`<button class="chip ${SF.i===i?'on':''}" data-act="sf-pick" data-i="${i}">${esc(f[0])}</button>`).join('')}</div></div>
+    <nav class="tabs" style="margin:0"><button class="${mode==='frame'?'on':''}" data-act="sf-mode" data-m="frame" aria-pressed="${mode==='frame'}">Theo khung câu (dễ)</button><button class="${mode==='free'?'on':''}" data-act="sf-mode" data-m="free" aria-pressed="${mode==='free'}">Tự viết</button></nav>
+    ${mode==='frame'?`<input type="hidden" id="sw" value="${esc(w)}"><div><div class="small muted" style="margin-bottom:6px">1. Chọn một khung câu${w?` để dùng từ <b class="en">${esc(w)}</b>`:''}:</div><div class="chips">${SENTENCE_FRAMES.map((f,i)=>`<button class="chip ${SF.i===i?'on':''}" data-act="sf-pick" data-i="${i}" aria-pressed="${SF.i===i}">${esc(f[0])}</button>`).join('')}</div></div>
       ${F?`<div><div class="small muted" style="margin-bottom:6px">2. Bấm một gợi ý để điền vào chỗ trống, hoặc tự gõ từ của bạn <span class="vi">— ${esc(F[1])}</span></div><div class="chips">${F[2].split(';').map(x=>`<button class="chip" data-act="sf-fill" data-t="${esc(x.trim())}">${esc(x.trim())}</button>`).join('')}</div></div>`:''}`
     :`<div class="field"><label for="sw">Từ muốn luyện (không bắt buộc)</label><input type="text" id="sw" value="${esc(w)}" placeholder="vd: family" autocapitalize="off" autocomplete="off"></div>`}
-    <div class="field"><label for="ss">${mode==='frame'?'3. Câu của bạn (thay ___ bằng từ của bạn)':'Câu của bạn'}</label><textarea id="ss" placeholder="${mode==='frame'?'Chọn khung câu ở trên…':'vd: My family have four people.'}" autocapitalize="sentences">${esc(S.drafts.sentence||'')}</textarea></div>
+    <div class="field"><label for="ss">${mode==='frame'?(F?3:2)+'. Câu của bạn (thay ___ bằng từ của bạn)':'Câu của bạn'}</label><textarea id="ss" placeholder="${mode==='frame'?'Chọn khung câu ở trên…':'vd: My family have four people.'}" autocapitalize="sentences">${esc(S.drafts.sentence||'')}</textarea></div>
     ${c.ex?`<div class="small muted">Câu mẫu: <span class="en">${esc(c.ex)}</span> ${sayBtn(c.ex)}</div>`:''}
     <div class="row"><button class="btn pri" data-act="sent-send">Gửi gia sư sửa</button>${micBtn('ss')}</div>
-    <div id="sres" class="aibox"></div>
+    <div id="sres" class="aibox" role="status"></div>
   </div>`;
 };
 ACT['sf-mode'] = el=>{SF.mode=el.dataset.m; render()};
-ACT['sf-pick'] = el=>{SF.i=+el.dataset.i; S.drafts.sentence=SENTENCE_FRAMES[SF.i][0]; save(); render()};
-ACT['sf-fill'] = el=>{
+const ownSentence = v=>{v=v.trim(); return !!v&&v!==SF.auto.trim()&&!SENTENCE_FRAMES.some(f=>f[0]===v)};
+const pickFrame = i=>{SF.i=i; SF.auto=S.drafts.sentence=SENTENCE_FRAMES[i][0]; save(); render()};
+// Hỏi trước khi ghi đè câu tự viết v; đồng ý thì chạy ACT[act], nhận x qua data-x.
+const askThay = (v,act,x)=>openModal(`<h2 style="padding-right:40px">Thay câu bạn đang viết?</h2><p class="en" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(v.trim())}</p><div class="row"><button class="btn pri" data-act="${act}" data-x="${esc(x)}">Thay bằng khung</button><button class="btn ghost" data-act="close">Giữ câu của mình</button></div>`);
+ACT['sf-pick'] = el=>{const v=$('#ss').value; if(ownSentence(v)) askThay(v,'sf-pick-ok',el.dataset.i); else pickFrame(+el.dataset.i)};
+ACT['sf-pick-ok'] = el=>{closeModal(); pickFrame(+el.dataset.x)};
+ACT['sf-fill'] = el=>{const v=$('#ss').value; if(!v.includes('___')&&ownSentence(v)) askThay(v,'sf-fill-ok',el.dataset.t); else fillFrame(el.dataset.t)};
+ACT['sf-fill-ok'] = el=>{closeModal(); fillFrame(el.dataset.x)};
+function fillFrame(t){
   const ta=$('#ss'); let v=ta.value.includes('___')?ta.value:SENTENCE_FRAMES[SF.i][0];
-  el.dataset.t.split('/').forEach(p=>v=v.replace('___',p.trim()));
+  t.split('/').forEach(p=>v=v.replace('___',p.trim()));
+  // khung người học đã tự sửa (còn ___) thì sau khi điền vẫn là câu của họ
+  if(!ta.value.includes('___')||!ownSentence(ta.value)) SF.auto=v;
   ta.value=v; S.drafts.sentence=v; save();
   if(!v.includes('___')) speak(v);
-};
+}
 ACT['sent-send'] = ()=>{
   const s=$('#ss').value.trim(), w=$('#sw')?$('#sw').value.trim():'', F=SF.i!=null&&(SF.mode||(isBeginner()?'frame':'free'))==='frame'?SENTENCE_FRAMES[SF.i]:null;
   if(!s) return toast('Bạn hãy viết một câu trước nhé.');
@@ -166,7 +175,7 @@ Trả về JSON: {"correct":true hoặc false,"corrected":"câu đã sửa","err
     const t=today(); t.sent=(t.sent||0)+1;
     (d.errors||[]).forEach(e=>addMistake(e.type==='grammar'?'gram':'vocab',e.wrong||'',e.right||'',e.explain||'',e.right));
     (d.pron||[]).forEach(p=>addMistake('pron','',`${p.word} ${p.ipa||''}`.trim(),p.tip||'',p.word));
-    S.drafts.sentence='';
+    S.drafts.sentence=''; SF.auto=s;
     stat('sentence',!!d.correct);
     if(t.sent>=2) complete('sent');
   });

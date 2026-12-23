@@ -44,7 +44,7 @@ PAGES.home = ()=>{
 
 PAGES.practice = ()=>{
   const open=[
-    ['🩺','Ôn thi NN1','Lộ trình 14 buổi, luyện theo Unit, thi thử','#/nn1'],
+    ['🩺','Ôn thi NN',`Lộ trình ${HP.PLAN.length} buổi, luyện theo Unit, thi thử`,'#/'+HP.id],
     ['🌱','Nhập môn','Chữ cái, đánh vần, những từ đầu tiên','#/start'],
     ['👄','Lộ trình phát âm','10 bài từ dễ đến khó',pronGo()],
     ['🔊','Nghe đoán âm','Phân biệt ship/sheep, think/sink…','#/pron/quiz'],

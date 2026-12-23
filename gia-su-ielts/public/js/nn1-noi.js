@@ -1,6 +1,6 @@
 // Ôn thi NN1 · Nói: tình huống đóng vai theo cặp, câu nối hội thoại, thi nói thử 6 phút.
-// Cần nạp sau js/nn1.js (NN1_TAB, nn1(), nn1UnitEnd). Dữ liệu: NN1_U[n].speaking, NN1_PHRASES, NN1_MOCK (data/nn1*.js).
-// Đường dẫn: #/nn1/noi · #/nn1/noi/<n> (Unit 1–5) · #/nn1/noi/<id> (vd u1-s1) · #/nn1/noi/cau-noi · #/nn1/noi/thu
+// Cần nạp sau js/nn1.js (NN1_TAB, nn1(), nn1UnitEnd). Dữ liệu: HP.U[n].speaking, HP.PHRASES, HP.MOCK (data/nnX*.js).
+// Đường dẫn (nn1, nn2… theo học phần): #/nn1/noi · #/nn1/noi/<n> (Unit 1–5) · #/nn1/noi/<id> (vd u1-s1) · #/nn1/noi/cau-noi · #/nn1/noi/thu
 // iPhone: speak() và micBtn (listen) chỉ chạy được khi gọi TRỰC TIẾP trong lượt bấm, nên mọi lượt máy nói
 // đều nằm trong ACT của một nút bấm (Bắt đầu, Lượt tiếp, Nhắc lại…), không bao giờ từ setInterval hay setTimeout.
 
@@ -13,18 +13,18 @@ const NOI_CRIT = [
 ];
 
 // ---------- hàm dùng chung ----------
-const nn1NoiSits = n=>(NN1_U[n]&&NN1_U[n].speaking)||[];
+const nn1NoiSits = n=>(HP.U[n]&&HP.U[n].speaking)||[];
 function nn1NoiFind(id){
-  for(const u of NN1_UNITS){const s=nn1NoiSits(u.n).find(x=>x.id===id); if(s) return {s,u}}
+  for(const u of HP.UNITS){const s=nn1NoiSits(u.n).find(x=>x.id===id); if(s) return {s,u}}
   return null;
 }
-const nn1NoiBack = (href,text)=>`<a class="small" href="${href}">← ${text}</a>`;
+const nn1NoiBack = (href,text)=>`<a class="small back" href="${href}">← ${text}</a>`;
 // Một dòng tình huống trong danh sách (có dấu đã luyện).
 function nn1NoiRow(s){
   const done=nn1().s[s.id];
   return `<div class="row between" style="padding:10px 0;border-top:1px solid var(--line);align-items:flex-start">
     <div style="flex:1;min-width:0"><b>${esc(s.t)}</b> ${done?'<span class="tag ok">✓ Đã luyện</span>':''}<div class="small muted vi" style="margin-top:2px">${esc(s.vi)}</div></div>
-    <a class="btn sm" href="#/nn1/noi/${esc(s.id)}">Luyện</a></div>`;
+    <a class="btn sm" href="#/${HP.id}/noi/${esc(s.id)}">Luyện</a></div>`;
 }
 // Bỏ dấu nháy kép trong chữ người học trước khi đưa vào lời nhắc gửi gia sư AI.
 const nn1NoiQ = t=>String(t).replace(/"/g,'\'').replace(/\s+/g,' ').trim();
@@ -34,7 +34,7 @@ NN1_TAB.noi = a=>{
   const k=a[0]||'';
   if(k==='cau-noi') return nn1NoiPhrases();
   if(k==='thu') return nn1NoiThu();
-  if(/^[1-5]$/.test(k)) return nn1NoiUnit(+k);
+  if(nn1UnitArg([k])) return nn1NoiUnit(+k);
   const f=k&&nn1NoiFind(k);
   if(f) return nn1NoiSit(f.s,f.u);
   return nn1NoiHome();
@@ -45,7 +45,7 @@ function nn1NoiHome(){
   return `<div class="stack">
   <div class="card hero"><h2>Thi nói giữa kỳ</h2>
     <p class="muted" style="margin:6px 0 12px">Thi theo cặp, <b>6 phút</b>, tình huống giao tiếp thường ngày. Giám khảo chấm 4 tiêu chí, mỗi tiêu chí 0–5 điểm. Mục tiêu thực tế: đạt <b>mức 3</b> ở cả 4 tiêu chí.</p>
-    <div class="row"><a class="btn pri" href="#/nn1/noi/thu">🗣️ Thi nói thử 6 phút</a><a class="btn" href="#/nn1/noi/cau-noi">Câu nối hội thoại</a></div>
+    <div class="row"><a class="btn pri" href="#/${HP.id}/noi/thu">🗣️ Thi nói thử 6 phút</a><a class="btn" href="#/${HP.id}/noi/cau-noi">Câu nối hội thoại</a></div>
   </div>
   <div class="card"><h3>4 tiêu chí chấm</h3>
     <p class="small muted" style="margin:4px 0 8px">Mức 3 là mức "ổn" bạn nên chạm tới. Mức 5 là mức cao nhất.</p>
@@ -54,15 +54,15 @@ function nn1NoiHome(){
   </div>
   <div class="card"><h3>Tình huống đóng vai theo Unit</h3>
     <p class="small muted" style="margin:4px 0 6px">Máy đóng vai bạn cùng lớp, bạn trả lời bằng cách nói hoặc gõ. Mỗi lượt có mẫu mức 3 và mức 5 để so sánh.</p>
-    ${NN1_UNITS.map(u=>{const l=nn1NoiSits(u.n); return `<div style="margin-top:12px"><div class="row between"><b>Unit ${u.n} · ${esc(u.t)}</b>${l.length?`<a class="small" href="#/nn1/noi/${u.n}">Mở riêng Unit ${u.n}</a>`:''}</div>
+    ${HP.UNITS.map(u=>{const l=nn1NoiSits(u.n); return `<div style="margin-top:12px"><div class="row between"><b>Unit ${u.n} · ${esc(u.t)}</b>${l.length?`<a class="small" href="#/${HP.id}/noi/${u.n}">Mở riêng Unit ${u.n}</a>`:''}</div>
       ${l.length?l.map(nn1NoiRow).join(''):'<div class="small muted" style="padding:8px 0">Đang soạn.</div>'}</div>`}).join('')}
   </div></div>`;
 }
 
 // ---------- một Unit ----------
 function nn1NoiUnit(n){
-  const u=NN1_UNITS.find(x=>x.n===n), l=nn1NoiSits(n);
-  return `<div class="stack">${nn1NoiBack('#/nn1/noi','Tất cả tình huống')}
+  const u=HP.UNITS.find(x=>x.n===n), l=nn1NoiSits(n);
+  return `<div class="stack">${nn1NoiBack(`#/${HP.id}/noi`,'Tất cả tình huống')}
   <div class="card"><h3>Unit ${n} · ${esc(u.t)} <span class="muted vi">(${esc(u.vi)})</span></h3>
     ${l.length?l.map(nn1NoiRow).join(''):'<p class="small muted" style="margin:8px 0 0">Tình huống Unit này đang soạn.</p>'}</div>
   ${nn1UnitEnd(n)}</div>`;
@@ -70,8 +70,8 @@ function nn1NoiUnit(n){
 
 // ---------- câu nối hội thoại ----------
 function nn1NoiPhrases(){
-  const groups=[]; NN1_PHRASES.forEach(([g,en,vi])=>{let x=groups.find(y=>y[0]===g); if(!x) groups.push(x=[g,[]]); x[1].push([en,vi])});
-  return `<div class="stack">${nn1NoiBack('#/nn1/noi','Tab Nói')}
+  const groups=[]; HP.PHRASES.forEach(([g,en,vi])=>{let x=groups.find(y=>y[0]===g); if(!x) groups.push(x=[g,[]]); x[1].push([en,vi])});
+  return `<div class="stack">${nn1NoiBack(`#/${HP.id}/noi`,'Tab Nói')}
   <div class="card"><h3>Câu nối hội thoại</h3><p class="small muted" style="margin:4px 0 0">Học thuộc vài câu mỗi nhóm. Dùng chúng khi thi để giữ cuộc nói chuyện và không bị đứng hình.</p></div>
   ${groups.map(([g,l])=>`<div class="card"><h3>${esc(g)}</h3>${l.map(([en,vi])=>`<div class="row" style="padding:8px 0;border-top:1px solid var(--line);align-items:flex-start;flex-wrap:nowrap">
     ${sayBtn(en)}<div style="flex:1;min-width:0"><div class="en"><b>${esc(en)}</b></div><div class="small muted vi">${esc(vi)}</div></div></div>`).join('')}</div>`).join('')}
@@ -84,7 +84,7 @@ const NOI_ST = {id:'', go:false, i:0, rev:false, ans:[]};
 function nn1NoiSit(s,u){
   if(NOI_ST.id!==s.id) Object.assign(NOI_ST,{id:s.id,go:false,i:0,rev:false,ans:[]});
   const T=s.turns, st=NOI_ST;
-  const head=`${nn1NoiBack('#/nn1/noi/'+u.n,'Unit '+u.n+' · '+esc(u.t))}
+  const head=`${nn1NoiBack(`#/${HP.id}/noi/`+u.n,'Unit '+u.n+' · '+esc(u.t))}
     <div class="card"><h3>${esc(s.t)}</h3><p class="muted vi" style="margin:6px 0 10px">${esc(s.vi)}</p>
     <div class="small"><span class="tag">Máy</span> ${esc(s.a)} &nbsp; <span class="tag gold">Bạn</span> ${esc(s.b)}</div></div>`;
   if(!st.go) return `<div class="stack">${head}
@@ -97,7 +97,7 @@ function nn1NoiSit(s,u){
   if(done) return `<div class="stack">${head}
     <div class="card"><div class="fb ok">✓ Xong tình huống! Đã tính một lần luyện nói.</div><h3 style="margin-top:12px">Hội thoại của bạn</h3>${hist}
       <p class="small muted" style="margin:12px 0 0">💡 ${esc(s.tip||'')}</p>
-      <div class="row" style="margin-top:12px"><button class="btn pri" data-act="nn1-noi-again">Luyện lại</button><a class="btn ghost" href="#/nn1/noi/${u.n}">Tình huống khác</a></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" data-act="nn1-noi-again">Luyện lại</button><a class="btn ghost" href="#/${HP.id}/noi/${u.n}">Tình huống khác</a></div></div>
     ${nn1UnitEnd(u.n)}</div>`;
   const t=T[st.i];
   later(()=>{const el=$('#noi-sa'); if(el) el.oninput=()=>{st.ans[st.i]=el.value}});
@@ -109,7 +109,7 @@ function nn1NoiSit(s,u){
     <div class="soft" style="margin-top:12px"><b>Gợi ý lượt bạn:</b> ${esc(t[2])}</div>
     <div class="field" style="margin-top:12px"><label for="noi-sa">Câu trả lời của bạn (nói hoặc gõ)</label><textarea id="noi-sa" placeholder="Bấm Nói rồi trả lời bằng tiếng Anh, hoặc gõ vào đây…" autocapitalize="sentences">${esc(st.ans[st.i]||'')}</textarea></div>
     <div class="row" style="margin-top:10px">${micBtn('noi-sa')}<button class="btn ghost" data-act="nn1-noi-rev">${st.rev?'Ẩn mẫu':'Xem mẫu mức 3 / mức 5'}</button><button class="btn ghost" data-act="nn1-noi-ai">Nhờ gia sư AI nhận xét</button></div>
-    <div id="noi-sai" class="aibox"></div>
+    <div id="noi-sai" class="aibox" role="status"></div>
     ${st.rev?[['Mức 3',t[3]],['Mức 5',t[4]]].map(([l,x])=>`<div class="soft" style="margin-top:12px"><div class="row between"><b>${l}</b><span class="row" style="gap:6px">${sayBtn(x)}${slowBtn(x)}</span></div><div class="en" style="margin-top:6px">${esc(x)}</div></div>`).join(''):''}
     <div class="row" style="margin-top:16px"><button class="btn pri" data-act="nn1-noi-next">${st.i+1<T.length?'Lượt tiếp →':'Xong tình huống ✓'}</button></div>
   </div></div>`;
@@ -173,7 +173,7 @@ const NOI_EX = {phase:'start', k:0, turns:[], idx:0, log:[], end:0, timer:0, ove
 const NOI_WHO = {g:'Giám khảo', b:'Bạn cặp'};
 // Máy nói một lượt: giám khảo giọng thấp hơn, bạn cặp giọng cao hơn một chút. Chỉ gọi trong lượt bấm.
 const nn1NoiSay = (who,text,rate)=>speak(text,{pitch:who==='b'?1.15:0.95,rate});
-const nn1NoiOnThu = ()=>route.p==='nn1'&&route.a[0]==='noi'&&route.a[1]==='thu';
+const nn1NoiOnThu = ()=>route.p===HP.id&&route.a[0]==='noi'&&route.a[1]==='thu';
 
 // Dọn hẹn giờ và tiếng đang đọc. Đang thi dở mà rời trang thì quay về màn hình bắt đầu.
 function nn1NoiStop(leave){
@@ -198,7 +198,7 @@ function nn1NoiClock(left){
 function nn1NoiThu(){
   // Vào lại trang khi đang thi dở: đồng hồ đã dừng nên quay về màn hình bắt đầu.
   if(NOI_EX.phase==='run'&&!NOI_EX.timer) NOI_EX.phase='start';
-  return `<div class="stack">${nn1NoiBack('#/nn1/noi','Tab Nói')}<div id="noi-thu">${nn1NoiThuHtml()}</div></div>`;
+  return `<div class="stack">${nn1NoiBack(`#/${HP.id}/noi`,'Tab Nói')}<div id="noi-thu">${nn1NoiThuHtml()}</div></div>`;
 }
 function nn1NoiThuHtml(){
   const E=NOI_EX;
@@ -212,14 +212,14 @@ function nn1NoiThuHtml(){
     <li>Nghe chưa rõ: bấm <b>Nhắc lại</b>, hoặc <b>Hỏi lại</b> để máy nhắc chậm hơn và ghi vào bài là bạn đã hỏi lại (đây là điểm cộng tương tác).</li>
     <li>Bấm <b>Xong lượt → tiếp</b> để máy nói câu sau. Đồng hồ đếm ngược từ 6:00 khi bấm bắt đầu.</li>
     ${SR?'':'<li>Trình duyệt này chưa có micro nhận giọng: bạn gõ câu trả lời vào ô.</li>'}</ul></div>
-  ${NN1_MOCK.map((m,k)=>`<div class="card"><div class="row between" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>Kịch bản ${k+1}: ${esc(m.t)}</b><div class="small muted vi" style="margin-top:2px">${esc(m.vi)}</div></div>
+  ${HP.MOCK.map((m,k)=>`<div class="card"><div class="row between" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>Kịch bản ${k+1}: ${esc(m.t)}</b><div class="small muted vi" style="margin-top:2px">${esc(m.vi)}</div></div>
     <button class="btn pri" data-act="nn1-noi-start" data-k="${k}">▶ Bắt đầu</button></div></div>`).join('')}`;
 }
 function nn1NoiPaint(){const el=$('#noi-thu'); if(!el) return; el.innerHTML=nn1NoiThuHtml(); mount.splice(0).forEach(f=>f())}
 
 // Bấm Bắt đầu: máy (giám khảo) nói câu đầu ngay trong lượt bấm.
 ACT['nn1-noi-start'] = el=>{
-  const E=NOI_EX, m=NN1_MOCK[+el.dataset.k]; if(!m) return;
+  const E=NOI_EX, m=HP.MOCK[+el.dataset.k]; if(!m) return;
   nn1NoiStop(false);
   E.k=+el.dataset.k; E.phase='run'; E.idx=0; E.log=[]; E.over=false; E.sc=[null,null,null,null];
   E.turns=[]; m.parts.forEach(p=>p.turns.forEach(t=>E.turns.push({part:p.t,who:t[0],en:t[1],vi:t[2],hint:t[3],m3:t[4],m5:t[5]})));
@@ -286,7 +286,7 @@ function nn1NoiFinish(){
 
 // ---------- màn hình kết quả ----------
 function nn1NoiDoneHtml(){
-  const E=NOI_EX, m=NN1_MOCK[E.k];
+  const E=NOI_EX, m=HP.MOCK[E.k];
   const lines=E.log.map(x=>x.who==='me'
     ?`<div class="en" style="padding:6px 0 6px 14px;border-left:3px solid var(--p)"><span class="small muted">Bạn:</span> ${x.en?esc(x.en):'<span class="muted">(chưa nghe được gì)</span>'}</div>`
     :`<div class="en" style="padding:6px 0"><span class="small muted">${NOI_WHO[x.who]}:</span> ${esc(x.en)}</div>`).join('');
@@ -297,7 +297,7 @@ function nn1NoiDoneHtml(){
     <div id="noi-sc">${nn1NoiScHtml()}</div></div>
   <div class="card"><h3>Gia sư AI chấm thử</h3>
     <p class="small muted" style="margin:4px 0 10px">Gửi bản ghi cho gia sư AI để xem điểm 4 tiêu chí, nhận xét và 3 câu gợi ý. Cần mã truy cập. Chỉ gửi khi bạn bấm.</p>
-    <button class="btn" data-act="nn1-noi-aithu">Nhờ gia sư AI chấm</button><div id="noi-aires" class="aibox"></div></div>
+    <button class="btn" data-act="nn1-noi-aithu">Nhờ gia sư AI chấm</button><div id="noi-aires" class="aibox" role="status"></div></div>
   <div class="row"><button class="btn pri" data-act="nn1-noi-start" data-k="${E.k}">Thi lại kịch bản này</button><button class="btn ghost" data-act="nn1-noi-menu">Chọn kịch bản khác</button></div>`;
 }
 ACT['nn1-noi-menu'] = ()=>{NOI_EX.phase='start'; nn1NoiPaint()};
@@ -305,7 +305,7 @@ function nn1NoiScHtml(){
   const sc=NOI_EX.sc, all=sc.every(x=>x!=null), avg=all?sc.reduce((a,b)=>a+b,0)/4:null;
   return `${NOI_CRIT.map((c,i)=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b class="en">${c[1]}</b> <span class="small muted vi">${c[2]}</span>
     <div class="small" style="margin:4px 0"><b>Mức 3:</b> ${c[3]}<br><b>Mức 5:</b> ${c[4]}</div>
-    <div class="row" style="gap:6px">${[0,1,2,3,4,5].map(v=>`<button class="btn sm ${sc[i]===v?'pri':'ghost'}" style="min-width:44px" data-act="nn1-noi-sc" data-c="${i}" data-v="${v}">${v}</button>`).join('')}</div></div>`).join('')}
+    <div class="row" style="gap:6px">${[0,1,2,3,4,5].map(v=>`<button class="btn sm ${sc[i]===v?'pri':'ghost'}" style="min-width:44px" data-act="nn1-noi-sc" data-c="${i}" data-v="${v}" aria-pressed="${sc[i]===v}">${v}</button>`).join('')}</div></div>`).join('')}
   ${all?`<div class="fb ${avg>=3?'ok':'no'}"><b>Điểm trung bình: ${nn1Num(avg)}/5</b><div class="small" style="margin-top:4px">${avg>=3?'Bạn đang đạt mức 3 trở lên. Thử kịch bản khác để giữ phong độ.':'Chưa tới mức 3. Xem lại câu nối, nói dài hơn một cụm và dùng because, and, but. Thi lại kịch bản này nhé.'}</div></div>`
     :'<p class="small muted" style="margin:10px 0 0">Chấm đủ 4 tiêu chí để xem điểm trung bình.</p>'}`;
 }
