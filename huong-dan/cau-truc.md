@@ -103,6 +103,8 @@ Vì sao chạy được khi tách thành nhiều file:
 - `nn1-nghe.js` gán `PRON.nn1` lúc nạp (tab "Theo Unit (NN1)" có trong `PRON_TABS` của `phat-am.js`).
 - `loi.js` không dùng tên nào của các file trang.
 - Các nút trong giao diện gọi hàm qua `data-act="tên"` → `ACT['tên']`. Hành động dùng chung nằm ở `loi.js`, hành động riêng của trang nằm ở file trang đó.
+- Hộp thoại: `openModal(html)` / `closeModal()` (`loi.js`) dùng `<dialog id="modal">`. Hộp đang mở mà gọi lại thì chỉ thay nội dung. Nội dung phải có `h2` hoặc dòng `.muted` đầu tiên: đó là tên hộp và là chỗ nhận focus. `#toast` được chuyển vào trong hộp lúc mở, trả ra `body` lúc đóng.
+- Giữ focus khi vẽ lại bằng `innerHTML`: `render()`, `renderTools()` và bộ nghe click chung đã gọi `giuFocus()`, tìm lại nút theo `id`, `data-*`, `href`, `name`, `type`. Nút mới cần một trong các dấu hiệu đó; chỗ vẽ lại ngoài ba nơi trên thì tự gọi `const tra=giuFocus(); …; tra()`.
 
 ### Thêm một file script mới
 

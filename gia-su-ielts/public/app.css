@@ -2,9 +2,9 @@
    Tách nguyên khối từ thẻ <style> của index.html cũ. */
 
 :root{
-  --p:#E05A6D;--pd:#B83250;--btn2:#B83250;--a:#F4B860;--a-ink:#5A3A06;
-  --bg:#FFF7F5;--card:#FFFFFF;--pink:#FDE4E7;--tx:#2D2327;--tx2:#7A6A70;
-  --ok:#23864B;--okbg:#E2F4E8;--bad:#C93A4E;--badbg:#FDE4E7;--line:#F2DDE0;
+  --p:#CC4257;--p-ink:#fff;--pd:#B83250;--btn2:#B83250;--a:#F4B860;--a-ink:#5A3A06;
+  --bg:#FFF7F5;--card:#FFFFFF;--pink:#FDE4E7;--tx:#2D2327;--tx2:#75656B;
+  --ok:#1E7742;--okbg:#E2F4E8;--bad:#BC3045;--badbg:#FDE4E7;--line:#F2DDE0;
   --sh:0 1px 2px rgba(45,35,39,.05),0 8px 24px rgba(184,50,80,.08);
   --r:18px;
   --vi:"Times New Roman",Times,serif;
@@ -12,7 +12,8 @@
   --ipa:"Doulos SIL","Charis SIL","Lucida Grande","Segoe UI","Arial Unicode MS",sans-serif;
 }
 [data-theme=dark]{
-  --p:#EE6E80;--pd:#F7A3B1;--btn2:#B83250;--a:#F4B860;--a-ink:#3D2704;
+  color-scheme:dark; /* ô ngày, ô chọn, thanh cuộn của trình duyệt theo giao diện tối */
+  --p:#EE6E80;--p-ink:#1C1517;--pd:#F7A3B1;--btn2:#B83250;--a:#F4B860;--a-ink:#3D2704;
   --bg:#1C1517;--card:#281F22;--pink:#46262E;--tx:#F7ECEE;--tx2:#B9A5AB;
   --ok:#55C786;--okbg:#1D3A29;--bad:#FF8597;--badbg:#4A2229;--line:#3A2C30;
   --sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
@@ -26,6 +27,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 button,a,[data-act]{touch-action:manipulation} /* bấm nhanh hai lần không làm phóng to trang */
 svg{width:20px;height:20px;flex:none} /* cỡ mặc định; quy tắc riêng như .say svg vẫn được ưu tiên */
 input,select,textarea{font-size:17px}
+:focus-visible:not(input,select,textarea){outline:3px solid var(--pd);outline-offset:2px;scroll-margin-block:84px} /* chỉ hiện khi dùng bàn phím; chừa chỗ cho thanh trên và thanh dưới */
+:is(.tabs,.bnav,.side) :focus-visible{outline-color:currentColor;outline-offset:-3px} /* khung cuộn/sát mép: vẽ viền vào trong cho khỏi bị cắt, theo màu chữ để rõ trên tab đang chọn */
+#modalT,#view{outline:none!important} /* chỉ nhận focus từ script */
 h1,h2,h3{font-weight:700;line-height:1.2;margin:0}
 h2{font-size:24px;letter-spacing:-.01em}
 h3{font-size:19px}
@@ -95,7 +99,7 @@ main{max-width:1000px;margin:0 auto;padding:18px calc(env(safe-area-inset-right)
 .between{justify-content:space-between}
 .btn{border:0;border-radius:14px;padding:11px 18px;min-height:46px;font-size:17px;font-weight:700;cursor:pointer;background:var(--pink);color:var(--pd);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .12s,filter .12s}
 .btn:active{transform:scale(.97)}
-.btn.pri{background:var(--p);color:#fff;box-shadow:0 4px 0 var(--btn2)}
+.btn.pri{background:var(--p);color:var(--p-ink);box-shadow:0 4px 0 var(--btn2)}
 .btn.pri:active{box-shadow:0 1px 0 var(--btn2);transform:translateY(3px)}
 .btn.dark{background:var(--btn2);color:#fff;font-size:15px;min-height:38px;padding:7px 14px}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--tx)}
@@ -110,7 +114,7 @@ main{max-width:1000px;margin:0 auto;padding:18px calc(env(safe-area-inset-right)
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs a{flex:none;display:flex;align-items:center;min-height:44px;text-decoration:none;color:var(--tx);border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:15.5px}
-.tabs a.on{background:var(--p);border-color:var(--p);color:#fff;font-weight:700}
+.tabs a.on{background:var(--p);border-color:var(--p);color:var(--p-ink);font-weight:700}
 .tabs.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)} /* còn tab phía sau: mờ dần mép phải */
 .field{display:flex;flex-direction:column;gap:5px}
 .field label{font-size:14.5px;color:var(--tx2)}
@@ -129,11 +133,11 @@ textarea{min-height:96px;resize:vertical;font-family:var(--en)}
 .road{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .road div{border-radius:12px;padding:8px 6px;text-align:center;background:var(--bg);border:1px solid var(--line);font-size:13.5px}
 .road div b{display:block;font-size:16px}
-.road div.on{background:var(--p);color:#fff;border-color:var(--p)}
+.road div.on{background:var(--p);color:var(--p-ink);border-color:var(--p)}
 .road div.done{background:var(--pink);color:var(--pd)}
 .task{display:flex;align-items:center;gap:14px;padding:12px 4px;border-bottom:1px dashed var(--line);text-decoration:none;color:inherit}
 .task:last-child{border-bottom:0}
-.task .ck{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:#fff}
+.task .ck{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:var(--p-ink)}
 .task.done .ck{background:var(--ok);border-color:var(--ok)}
 .task.done .tt{text-decoration:line-through;color:var(--tx2)}
 .task .min{margin-left:auto;font-weight:700;color:var(--pd);white-space:nowrap}
@@ -162,12 +166,12 @@ mark{background:var(--a);color:var(--a-ink);border-radius:4px;padding:0 3px}
 mark.bad{background:var(--badbg);color:var(--bad);text-decoration:line-through;text-decoration-thickness:1px}
 
 /* quiz */
-.qq{text-align:center;padding:8px 0 4px}
+.qq{text-align:center;padding:8px 0 4px;border-radius:12px}
 .big{font-family:var(--en);font-size:38px;font-weight:700;display:block;line-height:1.15;overflow-wrap:anywhere}
 .mean{font-size:26px;display:block}
 .ipaf{font-family:var(--ipa)}
 .tabs button{flex:none;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:15.5px;cursor:pointer}
-.tabs button.on{background:var(--p);border-color:var(--p);color:#fff;font-weight:700}
+.tabs button.on{background:var(--p);border-color:var(--p);color:var(--p-ink);font-weight:700}
 .task:not(.done) .ck{color:var(--tx2);font-size:14px;font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;cursor:pointer;font-family:var(--en);font-size:16px;min-height:44px}
@@ -190,7 +194,7 @@ mark.bad{background:var(--badbg);color:var(--bad);text-decoration:line-through;t
 .opt{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:14px;font-size:19px;cursor:pointer;text-align:center;min-height:56px;font-family:var(--en)}
 .opt.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok);font-weight:700}
 .opt.no{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
-.play{width:84px;height:84px;border-radius:50%;border:0;background:var(--p);color:#fff;cursor:pointer;display:grid;place-items:center;margin:8px auto;box-shadow:0 5px 0 var(--btn2)}
+.play{width:84px;height:84px;border-radius:50%;border:0;background:var(--p);color:var(--p-ink);cursor:pointer;display:grid;place-items:center;margin:8px auto;box-shadow:0 5px 0 var(--btn2)}
 .play svg{width:38px;height:38px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 var(--btn2)}
 .fb{margin-top:14px;padding:12px 14px;border-radius:14px}
@@ -204,6 +208,7 @@ mark.bad{background:var(--badbg);color:var(--bad);text-decoration:line-through;t
 /* từ vựng */
 .wrow{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .wrow .m{flex:1;min-width:0}
+button.m{margin:0;border:0;border-radius:8px;padding:0;background:none;text-align:left;cursor:pointer}
 .wrow b.en{font-size:19px}
 .wrow .vi{display:block;font-size:15.5px}
 .sdot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
@@ -234,8 +239,11 @@ mark.bad{background:var(--badbg);color:var(--bad);text-decoration:line-through;t
 .vb .goal span{position:absolute;right:0;top:-20px;background:var(--a);border-radius:6px;padding:0 6px}
 
 /* modal + toast */
-.modal{position:fixed;inset:0;z-index:50;background:rgba(45,35,39,.45);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:contain}
-body:has(#modal .modal){overflow:hidden} /* modal đang mở: khóa cuộn trang phía sau (:has cần Safari 15.4+) */
+/* .modal là <dialog> phủ kín màn hình (bỏ khung mặc định của trình duyệt), tấm nội dung là .sheet */
+.modal{display:none;position:fixed;inset:0;z-index:50;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;padding:0;overflow:hidden;color:inherit;background:rgba(45,35,39,.45);align-items:flex-end;justify-content:center;overscroll-behavior:contain}
+.modal[open]{display:flex}
+.modal::backdrop{background:none}
+body:has(#modal[open]){overflow:hidden} /* modal đang mở: khóa cuộn trang phía sau (:has cần Safari 15.4+) */
 .sheet{background:var(--card);width:100%;max-width:620px;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;border-radius:24px 24px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom) + 24px);animation:up .22s ease-out}
 @media(min-width:700px){.modal{align-items:center}.sheet{border-radius:24px}}
 @keyframes up{from{transform:translateY(30px);opacity:0}}

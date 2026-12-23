@@ -74,8 +74,9 @@ function nn1Quiz(title,list,kind,rec,ctx){
 }
 
 // ---------- tab Lộ trình ----------
-NN1_TAB['lo-trinh'] = ()=>{
-  const N=nn1(), done=nn1PlanDone(), left=NN1_PLAN.length-done, next=nn1NextPlan();
+// Dòng đếm ngày dưới hai ô ngày thi. Vẽ riêng khi đổi ngày: vẽ lại cả trang thì gõ năm bằng bàn phím bị cắt ngang từng số.
+function nn1Pace(){
+  const N=nn1(), left=NN1_PLAN.length-nn1PlanDone();
   const dm=nn1Days(N.date.mid), df=nn1Days(N.date.fin);
   let pace;
   if(df==null) pace='Nhập ngày thi cuối kỳ để app gợi ý mỗi tuần nên học mấy buổi.';
@@ -83,15 +84,19 @@ NN1_TAB['lo-trinh'] = ()=>{
   else if(!left) pace=`Còn ${df} ngày. Bạn đã học đủ 14 buổi: mỗi tuần ôn sổ lỗi và làm một đề thử trên Luyện đề HMTU.`;
   else if(df<14) pace=`Còn ${df} ngày. Thời gian ngắn: ưu tiên ngữ pháp, từ vựng, đọc và thuật ngữ Y (đề cuối kỳ chiếm 60% điểm), làm đề thử trên Luyện đề HMTU.`;
   else {const wk=Math.floor(df/7), per=Math.ceil(left/Math.max(1,wk-1)); pace=`Còn ${df} ngày (khoảng ${wk} tuần), còn ${left} buổi: mỗi tuần nên học ${per} buổi. Tuần cuối dành để ôn sổ lỗi và thi thử trên Luyện đề HMTU.`}
-  later(()=>['mid','fin'].forEach(k=>{const el=$('#nn1-'+k); if(el) el.onchange=()=>{nn1().date[k]=el.value; save(); render()}}));
+  return `${dm!=null&&dm>=0?`<p class="small" style="margin:12px 0 0">🗣️ Thi nói giữa kỳ: còn <b>${dm}</b> ngày. Luyện tình huống và thi nói thử ở tab <a href="#/nn1/noi">Nói</a>.</p>`:''}
+    <p class="small muted" style="margin:10px 0 0">${pace}</p>`;
+}
+NN1_TAB['lo-trinh'] = ()=>{
+  const N=nn1(), done=nn1PlanDone(), left=NN1_PLAN.length-done, next=nn1NextPlan();
+  later(()=>['mid','fin'].forEach(k=>{const el=$('#nn1-'+k); if(el) el.onchange=()=>{nn1().date[k]=el.value; save(); $('#nn1-pace').innerHTML=nn1Pace()}}));
   return `<div class="stack">
   <div class="card"><h3>Ngày thi</h3>
     <div class="grid g2" style="margin-top:10px">
       <div class="field"><label for="nn1-mid">Thi nói giữa kỳ (30%)</label><input type="date" id="nn1-mid" value="${esc(N.date.mid)}"></div>
       <div class="field"><label for="nn1-fin">Thi trắc nghiệm cuối kỳ (60%)</label><input type="date" id="nn1-fin" value="${esc(N.date.fin)}"></div>
     </div>
-    ${dm!=null&&dm>=0?`<p class="small" style="margin:12px 0 0">🗣️ Thi nói giữa kỳ: còn <b>${dm}</b> ngày. Luyện tình huống và thi nói thử ở tab <a href="#/nn1/noi">Nói</a>.</p>`:''}
-    <p class="small muted" style="margin:10px 0 0">${pace}</p>
+    <div id="nn1-pace">${nn1Pace()}</div>
   </div>
   <div class="card"><div class="row between"><h3>Lộ trình 14 buổi</h3><span class="tag ${left?'':'ok'}">${done}/${NN1_PLAN.length}</span></div>
     <p class="small muted" style="margin:4px 0 8px">Theo thứ tự đề cương: Unit 1 → 5, xen 4 bài thuật ngữ Y. Học xong buổi nào thì bấm vòng tròn để đánh dấu.</p>
@@ -229,7 +234,7 @@ NN1_TAB['tu-vung'] = a=>{
     const ws=nn1UnitWords(u.n), learned=ws.filter(c=>S.words[c.w]?.s>=LEARNED_AT).length;
     return `<div class="card">${nn1UnitHead(u,ws.length?`<span class="tag ${learned===ws.length?'ok':''}">${learned}/${ws.length} đã thuộc</span>`:'')}
     ${ws.length?ws.map(c=>{const st=S.words[c.w];
-      return `<div class="wrow" data-act="word" data-w="${esc(c.w)}"><span class="sdot ${st?(st.s>=LEARNED_AT?'m':'l'):''}"></span><div class="m"><b class="en">${esc(c.w)}</b> <span class="ipa">${esc(c.ipa)}</span> <span class="small muted">${esc(c.pos)}</span><span class="vi">${esc(c.vi)}</span></div>${sayBtn(c.w)}</div>`}).join('')
+      return `<div class="wrow" data-act="word" data-w="${esc(c.w)}"><span class="sdot ${st?(st.s>=LEARNED_AT?'m':'l'):''}"></span><button class="m" data-act="word" data-w="${esc(c.w)}"><b class="en">${esc(c.w)}</b> <span class="ipa">${esc(c.ipa)}</span> <span class="small muted">${esc(c.pos)}</span><span class="vi">${esc(c.vi)}</span></button>${sayBtn(c.w)}</div>`}).join('')
       +`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="nn1-vq" data-n="${u.n}">Luyện từ của Unit ${u.n}</button></div>`
       :`<p class="small muted" style="margin:6px 0 0">Từ vựng Unit ${u.n}: đang soạn.</p>`}
     </div>`}).join('')}

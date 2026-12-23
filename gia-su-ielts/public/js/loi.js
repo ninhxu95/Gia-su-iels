@@ -349,11 +349,12 @@ async function sendCode(form,takeover){
   const code=form.code.value.trim(), msg=form.querySelector('.ma-msg'), btn=form.querySelector('button[type=submit]');
   const say=(t,cls)=>{msg.className='ma-msg small '+(cls||''); msg.textContent=t};
   if(!code) return say('Bạn chưa nhập mã.','bad');
+  const mo=()=>{btn.disabled=false; if(document.activeElement===document.body) btn.focus({preventScroll:true})}; // nút bị khóa làm rơi focus
   btn.disabled=true; say('Đang kiểm tra mã…','muted');
   let r, j={};
   try{r=await fetch('/api/ma',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,takeover:!!takeover}),cache:'no-store'}); j=await r.json().catch(()=>({}))}
-  catch(e){btn.disabled=false; return say('Không kết nối được máy chủ — kiểm tra mạng nhé.','bad')}
-  btn.disabled=false;
+  catch(e){mo(); return say('Không kết nối được máy chủ — kiểm tra mạng nhé.','bad')}
+  mo();
   if(r.ok){closeModal(); toast('Đã kích hoạt gia sư AI'+(j.name?': '+j.name:''),3500); return checkAI()}
   say(j.error||('Máy chủ báo lỗi '+r.status),'bad');
   if(j.state==='full'||j.state==='locked'){const st=document.querySelector('.ma-st'); if(st) st.textContent='Mã bị khóa / quá số thiết bị'}
@@ -383,7 +384,8 @@ async function ai(prompt){
 }
 function runAI(el,prompt,render){
   if(el.querySelector('.loading')) return; // đang chờ gia sư: bấm lần nữa không gửi thêm
-  el.innerHTML='<div class="loading"><i></i><i></i><i></i> Gia sư đang xem…</div>';
+  const tra=giuFocus(); // nút "Thử lại" nằm trong el
+  el.innerHTML='<div class="loading"><i></i><i></i><i></i> Gia sư đang xem…</div>'; tra();
   ai(prompt).then(d=>render(d,el)).catch(e=>{
     el.innerHTML=`<div class="soft"><b>Gia sư chưa trả lời được 🌷</b><div class="small muted">${esc(e.message)}</div><button class="btn sm" style="margin-top:8px">Thử lại</button></div>`;
     el.querySelector('button').onclick=()=>runAI(el,prompt,render);
@@ -416,10 +418,59 @@ function ring(v,total,label){
   const r=56, c=2*Math.PI*r, p=total?Math.min(v/total,1):0;
   return `<div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="${r}" fill="none" stroke="var(--pink)" stroke-width="12"/><circle cx="66" cy="66" r="${r}" fill="none" stroke="var(--p)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}"/></svg><div class="in"><div><b>${v}</b><span class="small muted">/${total} ${label}</span></div></div></div>`;
 }
-function toast(m,ms=2800){const t=$('#toast'); t.innerHTML=`<div class="toast">${esc(m)}</div>`; clearTimeout(toast.h); toast.h=setTimeout(()=>t.innerHTML='',ms)}
-function openModal(html){$('#modal').innerHTML=`<div class="modal" data-act="close-bg"><div class="sheet" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Đóng">×</button>${html}</div></div>`}
-// Đóng hướng dẫn lần đầu bằng cách nào cũng tính là đã xem, lần mở sau không hiện lại.
-function closeModal(){$('#modal').innerHTML=''; if(!S.onboarded){S.onboarded=true; save()}}
+// Hộp thoại vừa đóng (toast.doi, đặt ở closeModal) thì lùi 100ms: #toast vừa đổi chỗ, ghi chữ ngay thì trình đọc màn hình bỏ qua.
+// Các lúc khác phải ghi ngay: phần micro gắn mã lỗi vào .toast liền sau khi gọi.
+function toast(m,ms=2800){
+  clearTimeout(toast.h);
+  if(toast.doi){toast.h=setTimeout(toast,100,m,ms); return}
+  const t=$('#toast'); t.innerHTML=`<div class="toast">${esc(m)}</div>`; toast.h=setTimeout(()=>t.innerHTML='',ms);
+}
+// ---------- giữ focus (bàn phím, trình đọc màn hình) ----------
+// khoaFocus nhớ một nút/ô nhập theo id, data-*, href, name, type + thứ tự, để tìm lại sau khi innerHTML vẽ nút mới thay nút cũ.
+const FOC = 'a[href],button,input,select,textarea';
+let nutBam = null, moTu = null; // khóa của nút vừa bấm (Safari không focus nút khi bấm chuột/chạm); của nút đã mở hộp thoại
+function khoaFocus(el){
+  if(el&&!el.matches(FOC)) el=el.dataset.act?el.querySelector(FOC):null; // bấm vào dòng từ: lấy nút trong dòng
+  if(!el) return null;
+  const at=[...el.attributes].filter(a=>/^(id|data-.+|href|name|type)$/.test(a.name)).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  const s=at?el.localName+at:':not(*)', n=[...document.querySelectorAll(s)].indexOf(el), cha=[]; // nút không có dấu hiệu riêng thì không tìm lại, tránh nhầm nút
+  for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement) cha.push(p);
+  return {s,n,cha};
+}
+// Đưa focus về nút có khóa k; nút không còn thì về khối gần nhất còn lại quanh nó.
+function veFocus(k){
+  const l=k?document.querySelectorAll(k.s):[], el=k&&l[k.n]||l[0];
+  if(el) el.focus({preventScroll:true});
+  if(document.activeElement!==document.body) return;
+  const p=k&&k.cha.find(x=>x.isConnected)||$('#view'); p.tabIndex=-1; p.focus({preventScroll:true});
+}
+// Gọi trước khi vẽ lại; chạy hàm trả về sau khi vẽ: focus bị rơi thì đưa về chỗ cũ.
+function giuFocus(){const k=khoaFocus(document.activeElement); return ()=>{if(k&&document.activeElement===document.body) veFocus(k)}}
+
+// ---------- hộp thoại ----------
+// Hộp đang mở mà gọi lại thì chỉ thay nội dung. Focus vào tiêu đề (h2, hoặc dòng chữ mờ đầu tiên) để trình đọc màn hình đọc tên hộp trước.
+// Lúc mở, #toast (và khung nhật ký micro) nằm trong hộp: để ngoài thì bị lớp trên cùng che và trình đọc màn hình không đọc được.
+const ngoaiHop = ()=>[$('#toast'),micBox].filter(Boolean);
+function openModal(html){
+  const d=$('#modal'), cu=$('.sheet',d);
+  if(cu) cu.remove();
+  else{moTu=nutBam||khoaFocus(document.activeElement); document.activeElement.blur()} // blur: lúc đóng, dialog không tự trả focus về ô đang gõ (bật lại bàn phím ảo)
+  d.insertAdjacentHTML('afterbegin',`<div class="sheet"><button class="x" data-act="close" aria-label="Đóng">×</button>${html}</div>`);
+  const t=$('h2,.muted',d); t.id='modalT'; t.tabIndex=-1; t.autofocus=true;
+  if(!cu){d.append(...ngoaiHop()); d.showModal?d.showModal():d.setAttribute('open','')} // trình duyệt cũ: hiện như lớp phủ thường
+  t.focus({preventScroll:true});
+}
+// Mọi cách đóng đều qua đây. Đóng hướng dẫn lần đầu bằng cách nào cũng tính là đã xem, lần mở sau không hiện lại.
+function closeModal(){
+  const d=$('#modal'), s=$('.sheet',d), k=moTu; if(!s) return;
+  s.remove(); moTu=null;
+  if(d.open) d.close(); else d.removeAttribute('open');
+  document.body.append(...ngoaiHop()); toast.doi=true; setTimeout(()=>toast.doi=false,100);
+  if(!S.onboarded){S.onboarded=true; save()}
+  veFocus(k);
+}
+$('#modal').oncancel = e=>{e.preventDefault(); closeModal()}; // Esc
+$('#modal').onclose = e=>{if(!e.target.open) closeModal()}; // trình duyệt tự đóng; sự kiện đến trễ khi hộp đã mở lại thì bỏ qua
 
 const NAV = [['home','Trang chủ'],['pron','Phát âm'],['vocab','Từ vựng'],['practice','Luyện'],['progress','Tiến độ']];
 const EXTRA = [['nn1','Ôn thi NN1'],['start','Nhập môn'],['docs','Tài liệu'],['settings','Cài đặt']];
@@ -430,8 +481,9 @@ function renderNav(){
   $('#bnav').innerHTML=NAV.map(link).join('');
 }
 function renderTools(){
-  const s=S.settings;
+  const s=S.settings, tra=giuFocus();
   $('#tools').innerHTML=`<button class="pill ${s.ipa?'on':''}" data-act="tog-ipa" title="Bật/tắt IPA" aria-label="Phiên âm IPA" aria-pressed="${!!s.ipa}">IPA</button><button class="pill ${s.vi?'on':''}" data-act="tog-vi" title="Bật/tắt bản dịch tiếng Việt" aria-label="Bản dịch tiếng Việt" aria-pressed="${!!s.vi}">VI</button><button class="pill" data-act="rate" title="Tốc độ đọc">${s.rate}x</button><button class="pill" data-act="theme" aria-label="Chế độ sáng/tối">${s.theme==='dark'?ICON.sun:ICON.moon}</button><a class="pill" href="#/settings" title="${AI_LABEL[AIST.s]}" aria-label="Cài đặt. Gia sư AI: ${AI_LABEL[AIST.s]}"><span class="ai-ic">${ICON.settings}<span class="dot ${aiDot()}"></span></span><span class="m-hide">${AIST.s==='need'?'Cần mã':'AI'}</span></a><a class="pill m-only" href="#/docs" aria-label="Tài liệu">${ICON.docs}</a>`;
+  tra();
 }
 function applyPrefs(){
   const s=S.settings;
@@ -446,6 +498,7 @@ let route = {p:'home',a:[]};
 const PAGES = {}, ACT = {}, mount = [];
 const later = fn=>mount.push(fn);
 function render(){
+  const tra=giuFocus();
   const parts=location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
   const p=PAGES[parts[0]]?parts[0]:'home';
   route={p,a:parts.slice(1)};
@@ -454,16 +507,16 @@ function render(){
   const v=$('#view'); v.classList.remove('view'); void v.offsetWidth; v.classList.add('view');
   v.innerHTML=PAGES[p](route.a);
   mount.splice(0).forEach(f=>f());
-  centerTab();
+  centerTab(); tra();
 }
-// Vẽ lại trang Cài đặt (nếu đang mở) mà không làm mất mã truy cập đang gõ dở, focus và vị trí con trỏ.
+// Vẽ lại trang Cài đặt (nếu đang mở) mà không làm mất mã truy cập đang gõ dở và vị trí con trỏ (render() giữ focus).
 function veLaiCaiDat(){
   if(route.p!=='settings') return;
   const sel='#view .ma-form input[name=code]', cu=$(sel);
-  const v=cu&&cu.value, f=cu&&document.activeElement===cu, a=cu&&cu.selectionStart, b=cu&&cu.selectionEnd;
+  const v=cu&&cu.value, a=cu&&cu.selectionStart, b=cu&&cu.selectionEnd;
   render();
   const moi=cu&&$(sel); if(!moi) return;
-  moi.value=v; if(f){moi.focus({preventScroll:true}); moi.setSelectionRange(a,b)}
+  moi.value=v; if(document.activeElement===moi) moi.setSelectionRange(a,b);
 }
 // Thanh tab cuộn ngang: đưa tab đang chọn vào giữa bằng scrollLeft (không dùng scrollIntoView để trang không nhảy);
 // còn tab phía sau thì thêm lớp .more để mép phải mờ dần.
@@ -473,7 +526,13 @@ function centerTab(){
   const fade=()=>tb.classList.toggle('more',tb.scrollLeft+tb.clientWidth<tb.scrollWidth-2);
   tb.onscroll=fade; fade();
 }
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]'); if(el&&ACT[el.dataset.act]) ACT[el.dataset.act](el,e)});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]'), tra=giuFocus();
+  if(!$('#modalT')) nutBam=khoaFocus(e.target.closest('[data-act],'+FOC));
+  if(el&&ACT[el.dataset.act]) ACT[el.dataset.act](el,e);
+  tra();
+  const f=document.activeElement; if(!e.detail&&f.matches(FOC)) f.scrollIntoView({block:'nearest'}); // bấm bằng phím: nút đang focus phải nhìn thấy được
+});
 ACT.say = el=>speak(el.dataset.t,{rate:+el.dataset.rate||0});
 ACT.close = closeModal;
 ACT['close-bg'] = (el,e)=>{if(e.target===el) closeModal()};
@@ -563,22 +622,26 @@ function renderQuiz(){
   if(Q.i>=n){
     if(!Q.ended){Q.ended=true; Q.onDone&&Q.onDone(Q.score,n)}
     const pct=Math.round(Q.score/n*100);
-    box.innerHTML=`<div class="qq"><div style="font-size:56px">${pct>=80?'🏆':pct>=50?'👏':'🌱'}</div><h2>${Q.score}/${n} câu đúng</h2><p class="muted">${pct>=80?'Xuất sắc! Giữ phong độ nhé.':pct>=50?'Khá lắm! Câu sai đã được ghi vào sổ lỗi.':'Không sao — nghe lại vài lần rồi làm lại nhé.'}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="q-again">Làm lại</button><a class="btn ghost" href="#/home">Về trang chủ</a></div></div>`;
-    return;
+    box.innerHTML=`<div class="qq" tabindex="-1"><div style="font-size:56px">${pct>=80?'🏆':pct>=50?'👏':'🌱'}</div><h2>${Q.score}/${n} câu đúng</h2><p class="muted">${pct>=80?'Xuất sắc! Giữ phong độ nhé.':pct>=50?'Khá lắm! Câu sai đã được ghi vào sổ lỗi.':'Không sao — nghe lại vài lần rồi làm lại nhé.'}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="q-again">Làm lại</button><a class="btn ghost" href="#/home">Về trang chủ</a></div></div>`;
+    return vaoQuiz();
   }
   const it=Q.items[Q.i], ans=Q.picked!=null;
   let body;
   if(it.flip){
     body=Q.flipped
-      ? `<div class="flip"><div>${it.back}</div></div><div class="opts"><button class="opt no" data-act="q-ans" data-j="0">Chưa nhớ</button><button class="opt ok" data-act="q-ans" data-j="1">Đã nhớ</button></div>`
-      : `<div class="flip"><div>${it.q}</div></div><div class="row" style="justify-content:center;margin-top:14px">${sayBtn(it.say)}<button class="btn pri" data-act="q-flip">Lật thẻ</button></div>`;
+      ? `<div class="flip" tabindex="-1"><div>${it.back}</div></div><div class="opts"><button class="opt no" data-act="q-ans" data-j="0">Chưa nhớ</button><button class="opt ok" data-act="q-ans" data-j="1">Đã nhớ</button></div>`
+      : `<div class="flip" tabindex="-1"><div>${it.q}</div></div><div class="row" style="justify-content:center;margin-top:14px">${sayBtn(it.say)}<button class="btn pri" data-act="q-flip">Lật thẻ</button></div>`;
   } else {
-    body=`<div class="qq">${it.q}</div>${it.say?`<button class="play" data-act="q-say" aria-label="Nghe lại">${ICON.sound}</button>`:''}
+    body=`<div class="qq" tabindex="-1">${it.q}</div>${it.say?`<button class="play" data-act="q-say" aria-label="Nghe lại">${ICON.sound}</button>`:''}
     <div class="opts">${it.opts.map((o,j)=>`<button class="opt ${ans&&j===it.ans?'ok':''} ${ans&&j===Q.picked&&j!==it.ans?'no':''}" data-act="q-ans" data-j="${j}" ${ans?'disabled':''}>${o}</button>`).join('')}</div>
     ${ans?`<div class="fb ${Q.picked===it.ans?'ok':'no'}">${Q.picked===it.ans?'✓ Chính xác!':'✗ Chưa đúng.'} ${it.explain||''}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn pri" data-act="q-next">${Q.i+1<n?'Câu tiếp →':'Xem kết quả'}</button></div>`:''}`;
   }
   box.innerHTML=`<div class="row between small muted"><span>${esc(Q.title||'')}</span><span>Câu ${Q.i+1}/${n} · ✓ ${Q.score}</span></div><div class="bar" style="margin:8px 0 14px"><i style="width:${Q.i/n*100}%"></i></div>${body}`;
+  vaoQuiz();
 }
+// Focus sau khi vẽ: đã trả lời thì vào nút Câu tiếp; câu mới, mặt thẻ mới, kết quả thì vào khối chữ
+// (không vào nút đáp án: giữ Enter ở "Câu tiếp" sẽ chọn nhầm).
+function vaoQuiz(){($('#quiz [data-act="q-next"]')||$('#quiz .qq,#quiz .flip')).focus({preventScroll:true})}
 ACT['q-say'] = ()=>{const it=Q&&Q.items[Q.i]; if(it) speak(it.say)};
 ACT['q-flip'] = ()=>{Q.flipped=true; renderQuiz()};
 ACT['q-ans'] = el=>{

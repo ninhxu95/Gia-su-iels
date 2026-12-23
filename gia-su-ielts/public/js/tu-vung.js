@@ -27,7 +27,7 @@ function drawList(){
   $('#vcount').textContent=list.length+' từ';
   $('#vlist').innerHTML=list.slice(0,VL.n).map(w=>{
     const st=S.words[w.w];
-    return `<div class="wrow" data-act="word" data-w="${esc(w.w)}"><span class="sdot ${st?(st.s>=LEARNED_AT?'m':'l'):''}"></span><div class="m"><b class="en">${esc(w.w)}</b> <span class="ipa">${esc(w.ipa)}</span> <span class="small muted">${esc(w.pos)}</span><span class="vi">${esc(w.vi)}</span></div><span class="tag">${w.lv}</span>${sayBtn(w.w)}</div>`;
+    return `<div class="wrow" data-act="word" data-w="${esc(w.w)}"><span class="sdot ${st?(st.s>=LEARNED_AT?'m':'l'):''}"></span><button class="m" data-act="word" data-w="${esc(w.w)}"><b class="en">${esc(w.w)}</b> <span class="ipa">${esc(w.ipa)}</span> <span class="small muted">${esc(w.pos)}</span><span class="vi">${esc(w.vi)}</span></button><span class="tag">${w.lv}</span>${sayBtn(w.w)}</div>`;
   }).join('')||'<p class="muted">Không tìm thấy từ nào.</p>';
   $('#vmore').classList.toggle('hide',list.length<=VL.n);
   const reset=()=>{VL.n=60; drawList()};
@@ -36,7 +36,7 @@ function drawList(){
   $('#vlv').onchange=e=>{VL.lv=e.target.value; reset()};
   $('#vtp').onchange=e=>{VL.tp=e.target.value; reset()};
 }
-ACT.vmore = ()=>{VL.n+=60; drawList()};
+ACT.vmore = ()=>{const n=VL.n; VL.n+=60; drawList(); $('#vlist').children[n].querySelector('.m').focus({preventScroll:true})}; // focus vào từ mới hiện đầu tiên
 
 // ---- thẻ từ ----
 const detailHTML = c=>`<dl class="kv">

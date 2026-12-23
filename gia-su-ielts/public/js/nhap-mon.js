@@ -72,7 +72,7 @@ START.words = ()=>{
   const groups={}; PRE_WORDS.forEach(w=>(groups[w.tp]=groups[w.tp]||[]).push(w));
   return `<p class="muted small" style="margin-top:0">Học từng nhóm: nghe → nhắc lại${SR?' → bấm 🎤 nói thử':''} → bấm "Học nhóm này" để làm bài và đưa từ vào lịch ôn.</p>
   <div class="grid g2">${Object.entries(groups).map(([tp,list])=>{const seen=list.filter(w=>S.words[w.w]).length; return `<div class="card"><div class="row between"><h3>${TOPICS[tp]}</h3><span class="tag ${seen===list.length?'ok':''}">${seen}/${list.length}</span></div>
-    ${list.map(w=>`<div class="wrow" data-act="word" data-w="${esc(w.w)}"><span class="sdot ${S.words[w.w]?(S.words[w.w].s>=LEARNED_AT?'m':'l'):''}"></span><div class="m"><b class="en">${esc(w.w)}</b> <span class="ipa">${esc(w.ipa)}</span><span class="vi">${esc(w.vi)}</span></div>${sayBtn(w.w)}</div>`).join('')}
+    ${list.map(w=>`<div class="wrow" data-act="word" data-w="${esc(w.w)}"><span class="sdot ${S.words[w.w]?(S.words[w.w].s>=LEARNED_AT?'m':'l'):''}"></span><button class="m" data-act="word" data-w="${esc(w.w)}"><b class="en">${esc(w.w)}</b> <span class="ipa">${esc(w.ipa)}</span><span class="vi">${esc(w.vi)}</span></button>${sayBtn(w.w)}</div>`).join('')}
     <div class="row" style="margin-top:10px"><button class="btn pri sm" data-act="pre-quiz" data-tp="${tp}">Học nhóm này</button></div></div>`}).join('')}</div>${quizCard()}`;
 };
 ACT['pre-quiz'] = el=>{const list=PRE_WORDS.filter(w=>w.tp===el.dataset.tp); launch(()=>({title:TOPICS[el.dataset.tp],items:shuffle(list).map(w=>vItem(w,Math.random()<.5?'lw':'mw')),onAnswer:(it,ok)=>grade(it.w,ok),onDone:()=>complete('new')}))};
@@ -97,7 +97,7 @@ function showOnboard(step){
   openModal(dots+body);
 }
 ACT.ob = el=>showOnboard(+el.dataset.to);
-ACT['ob-lv'] = el=>{S.settings.level=el.dataset.lv; save(); render(); showOnboard(1)};
+ACT['ob-lv'] = el=>{S.settings.level=el.dataset.lv; save(); render(); showOnboard(1); $('#modal .choice.on').focus()};
 ACT['ob-done'] = ()=>{
   S.onboarded=true; save(); closeModal();
   const to=S.settings.level==='Pre-A1'?'#/start':'#/home';
