@@ -5,6 +5,7 @@
    LÕI ỨNG DỤNG
    ===================================================================== */
 const LEVELS = ['Pre-A1','A1','A2','B1','B2'];
+const BANDS = ['4.0','4.5','5.0','5.5','6.0','6.5','7.0','7.5']; // band mục tiêu chọn được (Cài đặt, hướng dẫn lần đầu)
 const ROADMAP = [
   ['Pre-A1','~2.0–3.0','Bảng chữ cái, IPA, chào hỏi, số đếm'],
   ['A1','3.0–3.5','Câu đơn, to be, hiện tại đơn, từ vựng hằng ngày'],
@@ -106,13 +107,14 @@ const TTS = 'speechSynthesis' in window;
 let voices = [];
 function loadVoices(){voices=TTS?speechSynthesis.getVoices():[]; veLaiCaiDat()}
 const voicesFor = lang=>voices.filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(lang.toLowerCase()));
+// Giọng đọc chính: giọng đã chọn trong Cài đặt, không có thì giọng nâng cao, rồi giọng đầu tiên của máy.
+function giongDoc(){const list=voicesFor(S.settings.accent); return list.find(x=>x.name===S.settings.voice)||list.find(x=>/enhanced|premium|natural/i.test(x.name))||list[0]}
 // Trên iPhone/iPad chỉ gọi hàm này trực tiếp trong lượt bấm của người dùng.
 function speak(text,opt={}){
   if(!TTS){toast('Trình duyệt này chưa hỗ trợ đọc tiếng Anh.'); return}
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text), lang=S.settings.accent, list=voicesFor(lang);
-  u.lang=lang;
-  const v=list.find(x=>x.name===S.settings.voice)||list.find(x=>/enhanced|premium|natural/i.test(x.name))||list[0];
+  const u=new SpeechSynthesisUtterance(text), v=giongDoc();
+  u.lang=S.settings.accent;
   if(v) u.voice=v;
   u.rate=opt.rate||S.settings.rate;
   u.pitch=opt.pitch||1;
@@ -412,6 +414,8 @@ const ICON = {
 };
 const sayBtn = (t,rate)=>`<button class="say" data-act="say" data-t="${esc(t)}"${rate?` data-rate="${rate}"`:''} aria-label="Nghe">${ICON.sound}</button>`;
 const slowBtn = t=>`<button class="btn sm ghost" data-act="say" data-t="${esc(t)}" data-rate="0.6">🐢 Chậm</button>`;
+// Một lỗi gia sư AI sửa: đoạn sai → đoạn đúng, giải thích; the = HTML nhãn đặt sau (tùy chọn).
+const dongLoi = (e,the='')=>`<div class="err"><span class="en"><mark class="bad">${esc(e.wrong)}</mark> → <mark>${esc(e.right)}</mark></span>${the}<div>${esc(e.explain)}</div></div>`;
 const tabs = (base,list,cur)=>`<nav class="tabs">${list.map(([k,t])=>`<a href="#/${base}/${k}" class="${k===cur?'on':''}"${k===cur?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`;
 const quizCard = ()=>`<div class="card hide" id="quizCard" style="margin-top:14px"><div id="quiz"></div><div class="sr" id="quizSt" role="status"></div></div>`;
 function ring(v,total,label){

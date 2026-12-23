@@ -156,7 +156,7 @@ Trả về JSON: {"ok":true hoặc false,"feedback":"nhận xét tiếng Việt 
     const errs=Array.isArray(d.errors)?d.errors:[];
     box.innerHTML=`<div class="fb ${d.ok?'ok':'no'}">${d.ok?'✓ Trả lời tốt!':'Có vài chỗ nên sửa:'} ${esc(d.feedback||'')}</div>
     ${d.corrected?`<dl class="kv"><dt>Câu đã sửa</dt><dd><b class="en">${esc(d.corrected)}</b> ${sayBtn(d.corrected)}</dd></dl>`:''}
-    ${errs.map(e=>`<div class="err"><span class="en"><mark class="bad">${esc(e.wrong)}</mark> → <mark>${esc(e.right)}</mark></span><div>${esc(e.explain)}</div></div>`).join('')}
+    ${errs.map(e=>dongLoi(e)).join('')}
     ${d.better?`<dl class="kv"><dt>Cách nói hay hơn</dt><dd><span class="en">${esc(d.better)}</span> ${sayBtn(d.better)}</dd></dl>`:''}`;
     errs.forEach(e=>addMistake(e.type==='grammar'?'gram':'vocab',e.wrong||'',e.right||'',e.explain||'',e.right));
   });
@@ -335,7 +335,7 @@ Trả về JSON: {"scores":{"gv":0,"dm":0,"pr":0,"ic":0},"summary":"nhận xét 
     box.innerHTML=`<table class="t"><tr><th>Tiêu chí</th><th>AI chấm</th></tr>${NOI_CRIT.map(c=>`<tr><td>${c[1]}</td><td><b>${n(sc[c[0]])}</b>/5</td></tr>`).join('')}</table>
     <p style="margin:12px 0 0">${esc(d.summary||'')}</p>
     ${good.length?`<div class="small" style="margin-top:8px">👍 ${good.map(esc).join(' · ')}</div>`:''}
-    ${fix.map(e=>`<div class="err"><span class="en"><mark class="bad">${esc(e.wrong)}</mark> → <mark>${esc(e.right)}</mark></span><div>${esc(e.explain)}</div></div>`).join('')}
+    ${fix.map(e=>dongLoi(e)).join('')}
     ${better.length?`<dl class="kv"><dt>3 câu nên nói</dt>${better.map(b=>`<dd><span class="en">${esc(b)}</span> ${sayBtn(b)}</dd>`).join('')}</dl>`:''}`;
     fix.forEach(e=>addMistake('gram',e.wrong||'',e.right||'',e.explain||'',e.right));
   });

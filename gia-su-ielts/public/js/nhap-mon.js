@@ -87,7 +87,7 @@ function showOnboard(step){
      ${nav(null,'<button class="btn pri" data-act="ob" data-to="1">Tiếp →</button>')}`,
     `<h2>Bạn đang ở đâu?</h2><p class="muted small">Chọn câu đúng với bạn nhất. Sau này đổi lại được trong Cài đặt.</p>
      ${PLACEMENT.map(([lv,d])=>`<button class="choice ${s.level===lv?'on':''}" data-act="ob-lv" data-lv="${lv}" aria-pressed="${s.level===lv}"><b>${lv}</b> — ${d}</button>`).join('')}
-     <div class="grid g2" style="margin-top:10px"><div class="field"><label for="ob-band">Band IELTS mục tiêu</label><select id="ob-band" data-set="band">${['4.0','4.5','5.0','5.5','6.0','6.5','7.0','7.5'].map(b=>`<option ${b===s.band?'selected':''}>${b}</option>`).join('')}</select></div>
+     <div class="grid g2" style="margin-top:10px"><div class="field"><label for="ob-band">Band IELTS mục tiêu</label><select id="ob-band" data-set="band">${BANDS.map(b=>`<option ${b===s.band?'selected':''}>${b}</option>`).join('')}</select></div>
      <div class="field"><label for="ob-months">Trong bao nhiêu tháng?</label><input id="ob-months" type="number" inputmode="numeric" min="1" max="36" data-set="months" value="${esc(s.months)}"></div></div>
      ${nav(0,'<button class="btn pri" data-act="ob" data-to="2">Tiếp →</button>')}`,
     `<h2>Mỗi ngày học thế nào?</h2><ol style="padding-left:20px"><li>Mở <b>Trang chủ</b> → làm lần lượt <b>Việc hôm nay</b> (~30 phút).</li><li>Nút <b>IPA</b> và <b>VI</b> trên cùng dùng để ẩn/hiện phiên âm và bản dịch.</li><li>Trên iPhone/iPad: gạt tắt chế độ im lặng để nghe được tiếng.</li><li>Cài app lên màn hình chính: xem trang <b>Tài liệu</b>.</li></ol>
