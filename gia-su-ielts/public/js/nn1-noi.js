@@ -47,7 +47,7 @@ function nn1NoiHome(){
   return `<div class="stack">
   <div class="card hero"><h2>Thi nói giữa kỳ</h2>
     <p class="muted" style="margin:6px 0 12px">Thi theo cặp, <b>6 phút</b>, tình huống giao tiếp thường ngày. Giám khảo chấm 4 tiêu chí, mỗi tiêu chí 0–5 điểm. Mục tiêu thực tế: đạt <b>mức 3</b> ở cả 4 tiêu chí.</p>
-    <div class="row"><a class="btn pri" href="#/${HP.id}/noi/thu">🗣️ Thi nói thử 6 phút</a><a class="btn" href="#/${HP.id}/noi/cau-noi">Câu nối hội thoại</a></div>
+    <div class="row"><a class="btn pri" href="#/${HP.id}/noi/thu">${nn1NoiDo()?'⏸ Thi tiếp bài đang dở':'🗣️ Thi nói thử 6 phút'}</a><a class="btn" href="#/${HP.id}/noi/cau-noi">Câu nối hội thoại</a></div>
   </div>
   <div class="card"><h3>4 tiêu chí chấm</h3>
     <p class="small muted" style="margin:4px 0 8px">Mức 3 là mức "ổn" bạn nên chạm tới. Mức 5 là mức cao nhất.</p>
@@ -168,20 +168,25 @@ Trả về JSON: {"ok":true hoặc false,"feedback":"nhận xét tiếng Việt 
 // THI NÓI THỬ 6 PHÚT
 // Máy đóng vai giám khảo (g) và bạn cặp (b) theo NN1_MOCK[k]; người học nói (micro, nối nhiều lần) hoặc gõ.
 // Trạng thái chỉ trong bộ nhớ (NOI_EX). Điểm tự chấm đủ 4 tiêu chí thì lưu trung bình vào nn1().s.thu.
-// Hẹn giờ: setInterval 1 giây chỉ cập nhật đồng hồ; rời trang (hashchange hoặc không còn đúng route) thì dọn hết.
+// phase: start → run ⇄ pause (rời trang giữa chừng) → done.
+// Hẹn giờ: setInterval 1 giây chỉ cập nhật đồng hồ; rời trang (hashchange hoặc không còn đúng route) thì dọn hẹn giờ và tạm dừng bài.
 // =====================================================================
 const NOI_TIME = 360;   // giây
-const NOI_EX = {phase:'start', k:0, turns:[], idx:0, log:[], ask:0, end:0, timer:0, over:false, hide:false, sc:[null,null,null,null]};
+const NOI_EX = {phase:'start', left:0, k:0, turns:[], idx:0, log:[], ask:0, end:0, timer:0, over:false, hide:false, sc:[null,null,null,null]};
 const NOI_WHO = {g:'Giám khảo', b:'Bạn cặp'};
 // Máy nói một lượt: giám khảo giọng thấp hơn, bạn cặp giọng cao hơn một chút. Chỉ gọi trong lượt bấm.
 const nn1NoiSay = (who,text,rate)=>speak(text,{pitch:who==='b'?1.15:0.95,rate});
 const nn1NoiOnThu = ()=>route.p===HP.id&&route.a[0]==='noi'&&route.a[1]==='thu';
 
-// Dọn hẹn giờ và tiếng đang đọc. Đang thi dở mà rời trang thì quay về màn hình bắt đầu.
+// Có bài đang dở không (chỉ trong bộ nhớ: tải lại trang hoặc đổi học phần thì mất).
+const nn1NoiDo = ()=>NOI_EX.phase==='pause';
+function nn1NoiDung(){if(NOI_EX.phase==='run'){NOI_EX.left=NOI_EX.end-Date.now(); NOI_EX.phase='pause'}}
+const nn1NoiPhut = s=>{s=Math.max(0,s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+// Dọn hẹn giờ và tiếng đang đọc. Đang thi dở mà rời trang thì dừng micro, dừng đồng hồ và giữ bài để "Thi tiếp".
 function nn1NoiStop(leave){
   clearInterval(NOI_EX.timer); NOI_EX.timer=0;
   removeEventListener('hashchange',nn1NoiLeave);
-  if(leave){if(TTS) speechSynthesis.cancel(); if(NOI_EX.phase==='run') NOI_EX.phase='start'}
+  if(leave){if(TTS) speechSynthesis.cancel(); if(NOI_EX.phase==='run'&&MIC) MIC.stop(); nn1NoiDung()}
 }
 function nn1NoiLeave(){if(!nn1NoiOnThu()) nn1NoiStop(true)}
 function nn1NoiTick(){
@@ -192,21 +197,23 @@ function nn1NoiTick(){
 }
 function nn1NoiClock(left){
   const el=$('#noi-clock'); if(!el) return;
-  const s=Math.max(0,left);
-  el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  el.textContent=nn1NoiPhut(left);
   el.style.color=left<=60?'var(--bad)':'';
 }
 
 function nn1NoiThu(){
-  // Vào lại trang khi đang thi dở: đồng hồ đã dừng nên quay về màn hình bắt đầu.
-  if(NOI_EX.phase==='run'&&!NOI_EX.timer) NOI_EX.phase='start';
+  if(!NOI_EX.timer) nn1NoiDung(); // đồng hồ đã dừng mà bài chưa xong: coi như tạm dừng
   return `<div class="stack">${nn1NoiBack(`#/${HP.id}/noi`,'Tab Nói')}<div id="noi-thu">${nn1NoiThuHtml()}</div></div>`;
 }
 function nn1NoiThuHtml(){
   const E=NOI_EX;
   if(E.phase==='run') return nn1NoiRunHtml();
   if(E.phase==='done') return nn1NoiDoneHtml();
-  return `<div class="card hero"><h2>Thi nói thử 6 phút</h2>
+  const dangDo=nn1NoiDo();
+  return `${dangDo?`<div class="card"><h3>Bài thi đang dở</h3>
+    <p class="small muted" style="margin:4px 0 10px">${esc(HP.MOCK[E.k].t)} · lượt ${E.idx+1}/${E.turns.length} · còn ${nn1NoiPhut(Math.round(E.left/1000))}. Đồng hồ đã dừng khi bạn rời trang. Bắt đầu lại một kịch bản bên dưới thì bài này bị bỏ.</p>
+    <button class="btn pri" data-act="nn1-noi-tiep">▶ Thi tiếp</button></div>`:''}
+  <div class="card hero"><h2>Thi nói thử 6 phút</h2>
     <p class="muted" style="margin:6px 0 0">Máy đóng vai giám khảo và bạn cặp. Bạn nói, máy ghi lại chữ nghe được. Cuối bài bạn tự chấm 4 tiêu chí, hoặc nhờ gia sư AI chấm.</p></div>
   <div class="soft"><b>Trước khi bắt đầu</b><ul class="small" style="margin:6px 0 0;padding-left:20px">
     <li>Tìm chỗ yên tĩnh, bật tiếng loa, nói to và rõ.</li>
@@ -215,7 +222,7 @@ function nn1NoiThuHtml(){
     <li>Bấm <b>Xong lượt → tiếp</b> để máy nói câu sau. Đồng hồ đếm ngược từ 6:00 khi bấm bắt đầu.</li>
     ${SR?'':'<li>Trình duyệt này chưa có micro nhận giọng: bạn gõ câu trả lời vào ô.</li>'}</ul></div>
   ${HP.MOCK.map((m,k)=>`<div class="card"><div class="row between" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>Kịch bản ${k+1}: ${esc(m.t)}</b><div class="small muted vi" style="margin-top:2px">${esc(m.vi)}</div></div>
-    <button class="btn pri" data-act="nn1-noi-start" data-k="${k}">▶ Bắt đầu</button></div></div>`).join('')}`;
+    <button class="btn ${dangDo?'ghost':'pri'}" data-act="nn1-noi-start" data-k="${k}">▶ Bắt đầu</button></div></div>`).join('')}`;
 }
 function nn1NoiPaint(){const el=$('#noi-thu'); if(!el) return; el.innerHTML=nn1NoiThuHtml(); mount.splice(0).forEach(f=>f())}
 
@@ -223,13 +230,20 @@ function nn1NoiPaint(){const el=$('#noi-thu'); if(!el) return; el.innerHTML=nn1N
 ACT['nn1-noi-start'] = el=>{
   const E=NOI_EX, m=HP.MOCK[+el.dataset.k]; if(!m) return;
   nn1NoiStop(false);
-  E.k=+el.dataset.k; E.phase='run'; E.idx=0; E.log=[]; E.ask=0; E.over=false; E.sc=[null,null,null,null];
+  E.k=+el.dataset.k; E.idx=0; E.log=[]; E.buf=''; E.ask=0; E.over=false; E.sc=[null,null,null,null];
   E.turns=[]; m.parts.forEach(p=>p.turns.forEach(t=>E.turns.push({part:p.t,who:t[0],en:t[1],vi:t[2],hint:t[3],m3:t[4],m5:t[5]})));
-  E.end=Date.now()+NOI_TIME*1000;
-  nn1NoiSay(E.turns[0].who,E.turns[0].en);
-  E.timer=setInterval(nn1NoiTick,1000); addEventListener('hashchange',nn1NoiLeave);
-  nn1NoiPaint(); nn1NoiClock(NOI_TIME);
+  E.left=NOI_TIME*1000;
+  nn1NoiChay();
 };
+// Chạy đồng hồ từ E.left và cho máy nói lượt hiện tại. Chỉ gọi trong lượt bấm (Bắt đầu, Thi tiếp).
+function nn1NoiChay(){
+  const E=NOI_EX, t=E.turns[E.idx];
+  E.phase='run'; E.end=Date.now()+E.left;
+  nn1NoiSay(t.who,t.en);
+  E.timer=setInterval(nn1NoiTick,1000); addEventListener('hashchange',nn1NoiLeave);
+  nn1NoiPaint(); nn1NoiTick();
+}
+ACT['nn1-noi-tiep'] = ()=>{if(nn1NoiDo()) nn1NoiChay()};
 function nn1NoiRunHtml(){
   const E=NOI_EX, t=E.turns[E.idx], last=E.idx===E.turns.length-1, talk=!!t.hint;
   later(()=>{const ta=$('#noi-ans'); if(ta) ta.oninput=()=>{E.buf=ta.value}});
@@ -278,7 +292,12 @@ ACT['nn1-noi-next2'] = ()=>{
   nn1NoiPaint(); nn1NoiTick();
 };
 ACT['nn1-noi-end'] = ()=>{
-  if(nn1NoiMicBusy()) return;
+  const E=NOI_EX;
+  if(nn1NoiMicBusy()||E.phase!=='run') return;
+  openModal(`<h2 style="padding-right:40px">Kết thúc bài thi sớm?</h2><p class="muted">Bạn đang ở lượt ${E.idx+1}/${E.turns.length}. Kết thúc thì không nói tiếp bài này được nữa; phần đã nói vẫn được giữ để tự chấm.</p><div class="row"><button class="btn pri" data-act="close">Thi tiếp</button><button class="btn ghost" data-act="nn1-noi-end-ok">Kết thúc và chấm</button></div>`);
+};
+ACT['nn1-noi-end-ok'] = ()=>{
+  closeModal();
   if(NOI_EX.phase!=='run') return;
   nn1NoiGhi(); nn1NoiFinish();
 };
