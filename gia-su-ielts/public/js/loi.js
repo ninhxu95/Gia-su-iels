@@ -435,6 +435,8 @@ const ICON = {
 };
 const sayBtn = (t,rate)=>`<button class="say" data-act="say" data-t="${esc(t)}"${rate?` data-rate="${rate}"`:''} aria-label="Nghe">${ICON.sound}</button>`;
 const slowBtn = t=>`<button class="btn sm ghost" data-act="say" data-t="${esc(t)}" data-rate="0.6">🐢 Chậm</button>`;
+// 'en' nếu chuỗi thuần tiếng Anh; có dấu tiếng Việt (vd "cough = cơn ho") thì '' để dùng font tiếng Việt. Không xét é vì có trong café.
+const lopEn = s=>/[ăâđêôơưàáãèìíòóõùúýĩũ\u1ea0-\u1ef9]/i.test(s)?'':'en';
 // Một lỗi gia sư AI sửa: đoạn sai → đoạn đúng, giải thích; the = HTML nhãn đặt sau (tùy chọn).
 const dongLoi = (e,the='')=>`<div class="err"><span class="en"><mark class="bad">${esc(e.wrong)}</mark> → <mark>${esc(e.right)}</mark></span>${the}<div>${esc(e.explain)}</div></div>`;
 const tabs = (base,list,cur)=>`<nav class="tabs">${list.map(([k,t])=>`<a href="#/${base}/${k}" class="${k===cur?'on':''}"${k===cur?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`;
@@ -672,7 +674,7 @@ function renderQuiz(){
       : `<div class="flip" tabindex="-1"><div>${it.q}</div></div><div class="row" style="justify-content:center;margin-top:14px">${sayBtn(it.say)}<button class="btn pri" data-act="q-flip">Lật thẻ</button></div>`;
   } else {
     body=`<div class="qq" tabindex="-1">${it.q}</div>${it.say?`<button class="play" data-act="q-say" aria-label="Nghe lại">${ICON.sound}</button>`:''}
-    <div class="opts">${it.opts.map((o,j)=>`<button class="opt ${ans&&j===it.ans?'ok':''} ${ans&&j===Q.picked&&j!==it.ans?'no':''}" data-act="q-ans" data-j="${j}" ${ans?'disabled':''}>${o}</button>`).join('')}</div>
+    <div class="opts">${it.opts.map((o,j)=>`<button class="opt ${lopEn(it.opts.join())} ${ans&&j===it.ans?'ok':''} ${ans&&j===Q.picked&&j!==it.ans?'no':''}" data-act="q-ans" data-j="${j}" ${ans?'disabled':''}>${o}</button>`).join('')}</div>
     ${ans?`<div class="fb ${Q.picked===it.ans?'ok':'no'}">${Q.picked===it.ans?'✓ Chính xác!':'✗ Chưa đúng.'} ${it.explain||''}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn pri" data-act="q-next">${Q.i+1<n?'Câu tiếp →':'Xem kết quả'}</button></div>`:''}`;
   }
   box.innerHTML=`<div class="row between small muted"><span>${esc(Q.title||'')}</span><span>Câu ${Q.i+1}/${n} · ✓ ${Q.score}</span></div><div class="bar" style="margin:8px 0 14px"><i style="width:${Q.i/n*100}%"></i></div>${body}`;
