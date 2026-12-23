@@ -167,7 +167,7 @@ Trả về JSON: {"ok":true hoặc false,"feedback":"nhận xét tiếng Việt 
 // =====================================================================
 // THI NÓI THỬ 6 PHÚT
 // Máy đóng vai giám khảo (g) và bạn cặp (b) theo NN1_MOCK[k]; người học nói (micro, nối nhiều lần) hoặc gõ.
-// Trạng thái chỉ trong bộ nhớ (NOI_EX). Điểm tự chấm đủ 4 tiêu chí thì lưu trung bình vào nn1().s.thu.
+// Trạng thái ở NOI_EX; bài đang dở lưu tạm vào sessionStorage (NOI_KEY) để tải lại trang vẫn thi tiếp được, không nằm trong giaSuIELTS.v1. Điểm tự chấm đủ 4 tiêu chí thì lưu trung bình vào nn1().s.thu.
 // phase: start → run ⇄ pause (rời trang giữa chừng) → done.
 // Hẹn giờ: setInterval 1 giây chỉ cập nhật đồng hồ; rời trang (hashchange hoặc không còn đúng route) thì dọn hẹn giờ và tạm dừng bài.
 // =====================================================================
@@ -178,9 +178,22 @@ const NOI_WHO = {g:'Giám khảo', b:'Bạn cặp'};
 const nn1NoiSay = (who,text,rate)=>speak(text,{pitch:who==='b'?1.15:0.95,rate});
 const nn1NoiOnThu = ()=>route.p===HP.id&&route.a[0]==='noi'&&route.a[1]==='thu';
 
-// Có bài đang dở không (chỉ trong bộ nhớ: tải lại trang hoặc đổi học phần thì mất).
-const nn1NoiDo = ()=>NOI_EX.phase==='pause';
-function nn1NoiDung(){if(NOI_EX.phase==='run'){NOI_EX.left=NOI_EX.end-Date.now(); NOI_EX.phase='pause'}}
+// Lưu tạm bài đang dở (mỗi giây theo đồng hồ, khi gõ/nói xong một câu, khi tạm dừng); nộp bài hay kết thúc sớm thì xóa (nn1NoiFinish).
+const NOI_KEY = 'giaSu.thiNoi';
+function nn1NoiLuu(){
+  const {phase,k,turns,idx,log,ask,buf,over,hide,end}=NOI_EX; if(phase!=='run'&&phase!=='pause') return;
+  const left=phase==='run'?end-Date.now():NOI_EX.left;
+  try{sessionStorage.setItem(NOI_KEY,JSON.stringify({hp:HP.id,k,turns,idx,log,ask,buf,over,hide,left}))}catch(e){} // bị chặn hoặc đầy: vẫn còn bản trong bộ nhớ
+}
+// Có bài đang dở không. Vừa tải lại trang hoặc đổi học phần thì lấy lại từ bản lưu tạm.
+function nn1NoiDo(){
+  if(NOI_EX.phase==='start') try{
+    const {hp,...b}=JSON.parse(sessionStorage.getItem(NOI_KEY))||{};
+    if(hp===HP.id&&HP.MOCK[b.k]&&b.turns[b.idx]) Object.assign(NOI_EX,b,{phase:'pause'});
+  }catch(e){}
+  return NOI_EX.phase==='pause';
+}
+function nn1NoiDung(){if(NOI_EX.phase==='run'){NOI_EX.left=NOI_EX.end-Date.now(); NOI_EX.phase='pause'; nn1NoiLuu()}}
 const nn1NoiPhut = s=>{s=Math.max(0,s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 // Dọn hẹn giờ và tiếng đang đọc. Đang thi dở mà rời trang thì dừng micro, dừng đồng hồ và giữ bài để "Thi tiếp".
 function nn1NoiStop(leave){
@@ -194,6 +207,7 @@ function nn1NoiTick(){
   const left=Math.round((NOI_EX.end-Date.now())/1000);
   nn1NoiClock(left);
   if(left<=0&&!NOI_EX.over){NOI_EX.over=true; toast('Hết 6 phút. Bạn nói nốt lượt này rồi bấm Kết thúc nhé.',4500)}
+  nn1NoiLuu();
 }
 function nn1NoiClock(left){
   const el=$('#noi-clock'); if(!el) return;
@@ -246,7 +260,7 @@ function nn1NoiChay(){
 ACT['nn1-noi-tiep'] = ()=>{if(nn1NoiDo()) nn1NoiChay()};
 function nn1NoiRunHtml(){
   const E=NOI_EX, t=E.turns[E.idx], last=E.idx===E.turns.length-1, talk=!!t.hint;
-  later(()=>{const ta=$('#noi-ans'); if(ta) ta.oninput=()=>{E.buf=ta.value}});
+  later(()=>{const ta=$('#noi-ans'); if(ta) ta.oninput=()=>{E.buf=ta.value; nn1NoiLuu()}});
   return `<div class="card" style="text-align:center"><div class="small muted">Thời gian còn lại</div>
     <div id="noi-clock" style="font-size:44px;font-weight:800;font-variant-numeric:tabular-nums">6:00</div>
     <div class="small muted">${esc(t.part)} · lượt ${E.idx+1}/${E.turns.length}</div></div>
@@ -303,7 +317,7 @@ ACT['nn1-noi-end-ok'] = ()=>{
 };
 function nn1NoiFinish(){
   nn1NoiStop(false); if(TTS) speechSynthesis.cancel();
-  NOI_EX.phase='done';
+  NOI_EX.phase='done'; try{sessionStorage.removeItem(NOI_KEY)}catch(e){}
   stat('speaking',true); toast('Xong bài thi nói thử! Tự chấm điểm bên dưới nhé.');
   nn1NoiPaint();
 }
