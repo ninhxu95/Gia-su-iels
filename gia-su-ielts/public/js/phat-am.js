@@ -73,7 +73,7 @@ PRON.endings = ()=>`${levelNote(1,'đuôi -s/-ed')}<div class="grid g2">
 ACT['end-quiz'] = ()=>launch(()=>({title:'Đuôi -s/-ed',
   items:pick(ENDING_WORDS,10).map(([w,snd,g])=>{
     const opts=g==='s'?['s','z','ɪz']:['t','d','ɪd'];
-    return {q:`<span class="big">${w}</span><span class="muted">Đuôi ${g==='s'?'-s/-es':'-ed'} đọc là?</span>`,opts:opts.map(o=>`<span class="ipaf">/${o}/</span>`),ans:opts.indexOf(snd),say:w,auto:true,word:w,right:snd,explain:`<b class="en">${w}</b> → đuôi đọc /${snd}/`};
+    return {q:`<span class="big en">${w}</span><span class="muted">Đuôi ${g==='s'?'-s/-es':'-ed'} đọc là?</span>`,opts:opts.map(o=>`<span class="ipaf">/${o}/</span>`),ans:opts.indexOf(snd),say:w,auto:true,word:w,right:snd,explain:`<b class="en">${w}</b> → đuôi đọc /${snd}/`};
   }),
   onAnswer:(it,ok)=>{stat('pron',ok); if(!ok) addMistake('pron',it.word,'/'+it.right+'/',`Đuôi của "${it.word}" đọc là /${it.right}/`,it.word)},
   onDone:()=>rotDone('endings')}));
@@ -91,7 +91,7 @@ PRON.stress = ()=>`${levelNote(2,'trọng âm và ngữ điệu')}<div class="gr
   </div>
 </div>${quizCard()}`;
 ACT['stress-quiz'] = ()=>launch(()=>({title:'Trọng âm',
-  items:pick(STRESS_WORDS,8).map(([w,syl,k,rule])=>({q:`<span class="big">${w}</span><span class="muted">Âm tiết nào được nhấn?</span>`,opts:syl,ans:k,say:w,auto:true,w,syl,k,explain:`${stressed(syl,k)} — ${rule}`})),
+  items:pick(STRESS_WORDS,8).map(([w,syl,k,rule])=>({q:`<span class="big en">${w}</span><span class="muted">Âm tiết nào được nhấn?</span>`,opts:syl,ans:k,say:w,auto:true,w,syl,k,explain:`${stressed(syl,k)} — ${rule}`})),
   onAnswer:(it,ok)=>{stat('pron',ok); if(!ok) addMistake('pron',it.w,it.syl.map((x,i)=>i===it.k?x.toUpperCase():x).join('·'),'Sai trọng âm',it.w)},
   onDone:()=>rotDone('stress')}));
 

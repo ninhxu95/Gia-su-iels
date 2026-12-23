@@ -8,7 +8,7 @@
   --sh:0 1px 2px rgba(45,35,39,.05),0 8px 24px rgba(184,50,80,.08);
   --r:18px;
   --vi:"Times New Roman",Times,serif;
-  --en:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --en:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
   --ipa:"Doulos SIL","Charis SIL","Lucida Grande","Segoe UI","Arial Unicode MS",sans-serif;
 }
 [data-theme=dark]{
@@ -33,7 +33,8 @@ input,select,textarea{font-size:17px}
 h1,h2,h3{font-weight:700;line-height:1.2;margin:0}
 h2{font-size:24px;letter-spacing:-.01em}
 h3{font-size:19px}
-.en{font-family:var(--en)}
+.en{font-family:var(--en)} /* chỉ cho chữ tiếng Anh; không dùng Iowan Old Style: vẽ ơ, ư giống ó, ú */
+.en .muted,::placeholder{font-family:var(--vi)} /* nhãn và gợi ý tiếng Việt nằm trong khối tiếng Anh */
 .ipa{font-family:var(--ipa);color:var(--tx2);font-size:.86em;letter-spacing:.01em}
 .vi{color:var(--tx2)}
 body.no-ipa .ipa,body.no-vi .vi{display:none!important}
@@ -185,7 +186,7 @@ mark.bad{background:var(--badbg);color:var(--bad);text-decoration:line-through;t
 
 /* quiz */
 .qq{text-align:center;padding:8px 0 4px;border-radius:12px}
-.big{font-family:var(--en);font-size:38px;font-weight:700;display:block;line-height:1.15;overflow-wrap:anywhere}
+.big{font-size:38px;font-weight:700;display:block;line-height:1.15;overflow-wrap:anywhere}
 .mean{font-size:26px;display:block}
 .ipaf{font-family:var(--ipa)}
 .tabs button{flex:none;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:15.5px;cursor:pointer}
@@ -209,7 +210,7 @@ mark.bad{background:var(--badbg);color:var(--bad);text-decoration:line-through;t
   .card:has(table.t){padding-left:12px;padding-right:12px}
   table.t{font-size:14px}table.t th,table.t td{padding-left:3px;padding-right:3px}table.t th{font-size:13px}}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:16px}
-.opt{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:14px;font-size:19px;cursor:pointer;text-align:center;min-height:56px;font-family:var(--en)}
+.opt{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:14px;font-size:19px;cursor:pointer;text-align:center;min-height:56px}
 .opt.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok);font-weight:700}
 .opt.no{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
 .play{width:84px;height:84px;border-radius:50%;border:0;background:var(--p);color:var(--p-ink);cursor:pointer;display:grid;place-items:center;margin:8px auto;box-shadow:0 5px 0 var(--btn2)}

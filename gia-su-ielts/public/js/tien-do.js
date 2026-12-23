@@ -25,7 +25,7 @@ PAGES.progress = a=>{
     ${days.map((n,i)=>`<div class="c ${vals[i]>=DAILY_GOAL?'hit':''}"><span>${Math.round(vals[i])}</span><i style="height:${vals[i]/max*H}px"></i><span class="d">${i===6?'Nay':WEEKDAYS[new Date(dayKey(n)+'T00:00').getDay()]}</span></div>`).join('')}</div></div>
   <div class="card"><div class="row between"><h3>Sổ lỗi hay mắc</h3><button class="btn sm pri" data-act="m-review" data-type="${mt}" ${open?'':'disabled'}>Ôn lại ${open} lỗi</button></div>
     <nav class="tabs" style="margin-top:12px">${Object.entries(MISTAKE_TYPES).map(([k,v])=>`<a href="#/progress/${k}" class="${k===mt?'on':''}">${v} (${S.mistakes.filter(m=>m.type===k&&!m.done).length})</a>`).join('')}</nav>
-    ${items.length?items.slice(0,100).map(m=>`<div class="err" style="${m.done?'opacity:.55':''}"><div class="row between" style="flex-wrap:nowrap"><span class="en" style="min-width:0">${m.wrong?`<mark class="bad">${esc(m.wrong)}</mark> → `:''}<mark>${esc(m.right)}</mark>${m.n>1?` <span class="tag">×${m.n}</span>`:''}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${sayBtn(mistakeSay(m))}<button class="btn sm ${m.done?'ghost':''}" data-act="m-done" data-id="${m.id}">${m.done?'↺ Học lại':'✓ Đã nhớ'}</button></span></div>${m.note?`<div class="small muted">${esc(m.note)}</div>`:''}</div>`).join('')
+    ${items.length?items.slice(0,100).map(m=>`<div class="err" style="${m.done?'opacity:.55':''}"><div class="row between" style="flex-wrap:nowrap"><span class="${lopEn(m.wrong+m.right)}" style="min-width:0">${m.wrong?`<mark class="bad">${esc(m.wrong)}</mark> → `:''}<mark>${esc(m.right)}</mark>${m.n>1?` <span class="tag">×${m.n}</span>`:''}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${sayBtn(mistakeSay(m))}<button class="btn sm ${m.done?'ghost':''}" data-act="m-done" data-id="${m.id}">${m.done?'↺ Học lại':'✓ Đã nhớ'}</button></span></div>${m.note?`<div class="small muted">${esc(m.note)}</div>`:''}</div>`).join('')
     :'<p class="muted">Chưa có lỗi nào ở mục này. Lỗi sẽ tự được ghi lại khi bạn luyện tập.</p>'}
   </div></div>`;
 };
@@ -39,7 +39,7 @@ function showMR(){
   if(MR.i>=MR.list.length){closeModal(); toast('Ôn xong sổ lỗi 👏'); render(); return}
   const m=MR.list[MR.i];
   openModal(`<div class="small muted">Ôn lỗi ${MR.i+1}/${MR.list.length} · ${MISTAKE_TYPES[m.type]}</div>
-  <div class="qq">${m.wrong?`<div class="en" style="font-size:20px"><mark class="bad">${esc(m.wrong)}</mark></div>`:''}<span class="big" style="font-size:28px">${esc(m.right)}</span><div style="margin:10px 0">${sayBtn(mistakeSay(m))} ${slowBtn(mistakeSay(m))}</div><p>${esc(m.note)}</p></div>
+  <div class="qq">${m.wrong?`<div class="en" style="font-size:20px"><mark class="bad">${esc(m.wrong)}</mark></div>`:''}<span class="big ${lopEn(m.right)}" style="font-size:28px">${esc(m.right)}</span><div style="margin:10px 0">${sayBtn(mistakeSay(m))} ${slowBtn(mistakeSay(m))}</div><p>${esc(m.note)}</p></div>
   <div class="opts"><button class="opt" data-act="mr" data-ok="0">Chưa nhớ</button><button class="opt ok" data-act="mr" data-ok="1">Đã nhớ ✓</button></div>`);
 }
 ACT.mr = el=>{if(el.dataset.ok==='1'){MR.list[MR.i].done=true; save()} MR.i++; showMR()};

@@ -41,8 +41,8 @@ ACT.vmore = ()=>{const n=VL.n; VL.n+=60; drawList(); $('#vlist').children[n].que
 // ---- thẻ từ ----
 const detailHTML = c=>`<dl class="kv">
   <dt>Ví dụ</dt><dd><span class="en">${esc(c.ex)}</span> ${sayBtn(c.ex)}<div class="vi">${esc(c.exVi||'')}</div></dd>
-  ${c.col?`<dt>Collocation (cụm hay đi kèm)</dt><dd class="en">${String(c.col).split(';').map(x=>`<span class="tag" style="margin:2px">${esc(x.trim())}</span>`).join('')}</dd>`:''}
-  ${c.fam?`<dt>Họ từ (word family)</dt><dd class="en">${esc(c.fam)}</dd>`:''}
+  ${c.col?`<dt>Collocation (cụm hay đi kèm)</dt><dd>${String(c.col).split(';').map(x=>`<span class="tag ${lopEn(x)}" style="margin:2px">${esc(x.trim())}</span>`).join('')}</dd>`:''}
+  ${c.fam?`<dt>Họ từ (word family)</dt><dd class="${lopEn(c.fam)}">${esc(c.fam)}</dd>`:''}
   ${c.conf?`<dt>Dễ nhầm</dt><dd>⚠️ ${esc(c.conf)}</dd>`:''}
 </dl>`;
 const aiCardBtn = (w,box)=>`<div class="soft small">Từ này chưa có ví dụ, collocation và họ từ.<br><button class="btn sm pri" style="margin-top:8px" data-act="ai-card" data-w="${esc(w)}" data-box="${box}">✨ Nhờ gia sư soạn thẻ</button></div>`;

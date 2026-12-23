@@ -233,7 +233,7 @@ function nn1GramPage(g,n){
     <div class="row between"><h3>${esc(g.t)}</h3>${nn1Mark(best,10,8)}</div>
     <div class="small muted" style="margin:2px 0 10px">Unit ${n}</div>
     <h4 style="margin:10px 0 6px">Công thức</h4>
-    ${(g.f||[]).map(x=>`<div class="soft en" style="margin-bottom:6px">${esc(x)}</div>`).join('')}
+    ${(g.f||[]).map(x=>`<div class="soft ${lopEn(x)}" style="margin-bottom:6px">${esc(x)}</div>`).join('')}
     <h4 style="margin:14px 0 6px">Cách dùng</h4>
     <ul style="margin:0;padding-left:20px">${(g.use||[]).map(x=>`<li style="margin-bottom:4px">${esc(x)}</li>`).join('')}</ul>
     <h4 style="margin:14px 0 6px">Ví dụ</h4>

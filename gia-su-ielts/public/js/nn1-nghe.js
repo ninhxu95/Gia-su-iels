@@ -225,7 +225,7 @@ function nn1PronPage(a){
   <div class="card"><a class="small back" href="#/pron/${HP.id}">← Các Unit</a><h2 style="margin:6px 0 0">Unit ${n}: ${esc(p.t)}</h2></div>
   <div class="card"><h3>Quy tắc</h3><ul style="margin:8px 0 0;padding-left:20px">${p.rule.map(r=>`<li style="margin-bottom:6px">${esc(r)}</li>`).join('')}</ul></div>
   <div class="card"><h3>Nghe mẫu</h3><p class="small muted" style="margin:4px 0 8px">Bấm loa để nghe, nhắc lại to.</p>
-    ${p.items.map(it=>`<div class="row" style="flex-wrap:nowrap;padding:6px 0;border-top:1px dashed var(--line)">${sayBtn(nn1PronSay(it[0]))}${sayBtn(nn1PronSay(it[0]),0.6)}<span class="en" style="flex:1;min-width:0">${esc(it[0])}</span><span class="small muted">${esc(it[1][it[2]])}</span></div>`).join('')}</div>
+    ${p.items.map(it=>`<div class="row" style="flex-wrap:nowrap;padding:6px 0;border-top:1px dashed var(--line)">${sayBtn(nn1PronSay(it[0]))}${sayBtn(nn1PronSay(it[0]),0.6)}<span class="${lopEn(it[0])}" style="flex:1;min-width:0">${esc(it[0])}</span><span class="small muted">${esc(it[1][it[2]])}</span></div>`).join('')}</div>
   <div class="card"><h3>Bài luyện (${p.items.length} câu)</h3>
     ${intonation?`<div class="soft small" style="margin:8px 0">Giọng máy chỉ để tham khảo, có thể không thể hiện rõ ngữ điệu. Hãy dựa vào quy tắc ở trên để chọn.</div>`:''}
     <p class="small muted" style="margin:4px 0 10px">${esc(p.ask)}</p><button class="btn pri" data-act="nn1-pron-quiz" data-n="${n}">▶ Bắt đầu</button></div>
@@ -240,7 +240,7 @@ ACT['nn1-pron-quiz'] = el=>{
     items:shuffle(p.items.slice()).map(([text,opts,ans,ex])=>{
       const order=shuffle(opts.map((_,i)=>i));
       // q hiện cả từ/câu và câu hỏi: bài đếm âm tiết, âm câm cần thấy chữ; bài ngữ điệu cần thấy câu.
-      return {q:`<span class="big en">${esc(text)}</span><span class="muted">${esc(p.ask)}</span>`, opts:order.map(i=>esc(opts[i])), ans:order.indexOf(ans),
+      return {q:`<span class="big ${lopEn(text)}">${esc(text)}</span><span class="muted">${esc(p.ask)}</span>`, opts:order.map(i=>esc(opts[i])), ans:order.indexOf(ans),
         say:nn1PronSay(text), auto:true, text, order, right:opts[ans], raw:opts, explain:esc(ex), ex};
     }),
     onAnswer:(it,ok,j)=>{
