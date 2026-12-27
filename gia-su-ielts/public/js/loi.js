@@ -193,7 +193,7 @@ function micCopy(){
 if(MIC_LOG){
   MIC_HEAD=micHead();
   micBox=document.createElement('div');
-  micBox.style.cssText='position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:70;max-height:35vh;display:flex;flex-direction:column;background:rgba(20,14,16,.92);color:#fff;font:12px/1.4 ui-monospace,Menlo,monospace';
+  micBox.style.cssText='position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:70;max-height:35vh;display:flex;flex-direction:column;background:rgba(20,14,16,.92);color:#fff;font:12px/1.4 ui-monospace,Menlo,monospace';
   const bt='style="min-height:36px;padding:4px 14px;border:0;border-radius:8px;background:#fff;color:#222;font:inherit"';
   micBox.innerHTML=`<div style="display:flex;gap:8px;align-items:center;padding:4px 8px"><b style="flex:1">Nhật ký micro</b><button type="button" data-mlog="xoa" ${bt}>Xóa</button><button type="button" data-mlog="chep" ${bt}>Chép</button></div><div style="padding:0 8px;opacity:.8">${esc(MIC_HEAD)}</div><pre style="margin:0;padding:0 8px 6px;overflow:auto;white-space:pre-wrap"></pre>`;
   micBox.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.mlog;

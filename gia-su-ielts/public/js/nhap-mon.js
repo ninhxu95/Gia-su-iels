@@ -38,7 +38,7 @@ START.steps = ()=>`<div class="stack">${starterCard()}
 
 // ---- bảng chữ cái ----
 const letterSay = L=>`${L}.`;
-START.alphabet = ()=>`<div class="card" id="abcInfo" style="position:sticky;top:calc(env(safe-area-inset-top) + 66px);z-index:5"><b>Bấm vào chữ để nghe tên chữ và một từ ví dụ.</b> <span class="muted">Chấm vàng = chữ người Việt hay đọc nhầm.</span></div>
+START.alphabet = ()=>`<div class="card" id="abcInfo" style="position:sticky;top:calc(env(safe-area-inset-top) + 74px);z-index:5"><b>Bấm vào chữ để nghe tên chữ và một từ ví dụ.</b> <span class="muted">Chấm vàng = chữ người Việt hay đọc nhầm.</span></div>
   <div class="ipagrid" style="margin-top:14px">${ALPHABET.map(([L,ipa,w,tip],i)=>`<button class="ipac ${tip?'hard':''}" data-act="abc" data-i="${i}" aria-pressed="false"><span class="s en">${L}${L.toLowerCase()}</span><span class="ipa">${ipa}</span><span class="w">${w}</span></button>`).join('')}</div>
   <div class="card" style="margin-top:14px"><h3>Kiểm tra: nghe chữ cái</h3><p class="small muted" style="margin:4px 0 10px">10 câu. Máy đọc tên một chữ, bạn chọn chữ đúng. Đạt 8/10 là qua.</p><button class="btn pri" data-act="abc-quiz">▶ Bắt đầu</button></div>${quizCard()}`;
 ACT.abc = el=>{
