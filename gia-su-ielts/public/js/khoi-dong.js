@@ -19,6 +19,17 @@ addEventListener('hashchange',()=>{viTri[mucId]=scrollY; closeModal(); Q=null; r
 // Bấm lại link của chính trang đang mở: trình duyệt xóa state mà không phát hashchange.
 addEventListener('popstate',()=>{if(!history.state&&location.hash===mucHash) history.replaceState({cuon:mucId},'')});
 addEventListener('pagehide',()=>{viTri[mucId]=scrollY; try{sessionStorage.setItem('giaSu.cuon',JSON.stringify(viTri))}catch(e){}});
+// Thanh trên: cuộn xuống thì ẩn (body.an-top), cuộn lên hoặc focus vào thì hiện; đang gõ ở ô tìm thì không ẩn.
+// Bỏ qua nhích dưới 8px do tay run, và đoạn iPhone nảy quá cuối trang.
+let topY=scrollY;
+addEventListener('scroll',()=>{
+  const y=Math.min(scrollY,document.documentElement.scrollHeight-innerHeight), xuong=y>topY;
+  if(Math.abs(y-topY)<8) return;
+  topY=y;
+  if(!xuong||y<=80) document.body.classList.remove('an-top');
+  else if(!$('.tim :focus')) document.body.classList.add('an-top');
+},{passive:true});
+$('.top').addEventListener('focusin',()=>document.body.classList.remove('an-top'));
 renderNav(); applyPrefs(); renderTools(); render(); scrollTo(0,denMuc()); checkAI();
 if(!S.onboarded) showOnboard(0);
 if(TTS){loadVoices(); speechSynthesis.onvoiceschanged=loadVoices}

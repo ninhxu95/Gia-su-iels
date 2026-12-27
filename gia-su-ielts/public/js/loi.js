@@ -193,7 +193,7 @@ function micCopy(){
 if(MIC_LOG){
   MIC_HEAD=micHead();
   micBox=document.createElement('div');
-  micBox.style.cssText='position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:70;max-height:35vh;display:flex;flex-direction:column;background:rgba(20,14,16,.92);color:#fff;font:12px/1.4 ui-monospace,Menlo,monospace';
+  micBox.style.cssText='position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:70;max-height:35vh;display:flex;flex-direction:column;background:rgba(20,14,16,.92);color:#fff;font:12px/1.4 ui-monospace,Menlo,monospace';
   const bt='style="min-height:36px;padding:4px 14px;border:0;border-radius:8px;background:#fff;color:#222;font:inherit"';
   micBox.innerHTML=`<div style="display:flex;gap:8px;align-items:center;padding:4px 8px"><b style="flex:1">Nhật ký micro</b><button type="button" data-mlog="xoa" ${bt}>Xóa</button><button type="button" data-mlog="chep" ${bt}>Chép</button></div><div style="padding:0 8px;opacity:.8">${esc(MIC_HEAD)}</div><pre style="margin:0;padding:0 8px 6px;overflow:auto;white-space:pre-wrap"></pre>`;
   micBox.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.mlog;
@@ -511,7 +511,7 @@ const EXTRA = [['nn','Ôn thi NN'],['start','Nhập môn'],['docs','Tài liệu'
 const TITLES = {nn:'Ôn thi NN',start:'Nhập môn',home:'Trang chủ',pron:'Phát âm',vocab:'Từ vựng',practice:'Luyện tập',progress:'Tiến độ',docs:'Tài liệu',settings:'Cài đặt'};
 function renderNav(){
   const link=([k,t])=>`<a href="#/${k==='nn'?HP.id:k}" data-nav="${k}" aria-label="${t}">${ICON[k]}<span>${t}</span></a>`;
-  $('#side').innerHTML=`<div class="brand"><img src="/icon.svg" alt=""><div><b>Gia sư IELTS</b><span>Từ con số 0 đến band mục tiêu</span></div></div>${NAV.map(link).join('')}<div class="grow"></div>${EXTRA.map(link).join('')}<hr><button id="gonBtn" class="gon-btn" data-act="gon"></button>`;
+  $('#side').innerHTML=`${[...NAV,...EXTRA].map(link).join('')}`;
   $('#bnav').innerHTML=NAV.map(link).join('');
 }
 function renderTools(){
@@ -525,11 +525,7 @@ function applyPrefs(){
   document.documentElement.dataset.theme=s.theme;
   document.body.classList.toggle('no-ipa',!s.ipa);
   document.body.classList.toggle('no-vi',!s.vi);
-  $('meta[name=theme-color]').content=s.theme==='dark'?'#1C1517':'#E05A6D';
-  // Thu gọn thanh bên: sửa nút tại chỗ để không mất focus.
-  document.body.classList.toggle('gon',!!s.gon);
-  const g=$('#gonBtn');
-  if(g){g.textContent=s.gon?'»':'« Thu gọn'; g.setAttribute('aria-expanded',!s.gon); g.setAttribute('aria-label',s.gon?'Mở rộng thanh bên':'Thu gọn thanh bên')}
+  $('meta[name=theme-color]').content=s.theme==='dark'?'#1C1715':'#CDBFAE';
 }
 
 // ---------- điều hướng ----------
@@ -577,9 +573,7 @@ document.addEventListener('click',e=>{
 });
 ACT.say = el=>speak(el.dataset.t,{rate:+el.dataset.rate||0});
 ACT.close = closeModal;
-// .muot chỉ thêm khi bấm, để tải trang không chạy hiệu ứng.
-ACT.gon = ()=>{$('.app').classList.add('muot'); S.settings.gon=!S.settings.gon; save(); applyPrefs()};
-// Tooltip tên mục khi thu gọn: đặt ngang giữa icon, tính theo màn hình vì thanh bên có thể đang cuộn.
+// Tooltip tên mục của thanh bên: đặt ngang giữa icon, tính theo màn hình vì thanh bên có thể đang cuộn.
 for(const t of ['mouseover','focusin']) $('#side').addEventListener(t,e=>{
   const a=e.target.closest('a'); if(!a) return;
   const r=a.getBoundingClientRect(); a.lastElementChild.style.top=r.top+r.height/2+'px';

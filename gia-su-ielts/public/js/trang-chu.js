@@ -7,17 +7,18 @@ PAGES.home = ()=>{
   const s=S.settings, t=today(), lvI=LEVELS.indexOf(s.level), due=dueWords().length, rot=rotToday();
   const mins=Math.round(S.minutes[dayKey(dayNum())]||0), can=TASKS.filter(k=>!k.tuyChon), doneN=can.filter(k=>t.done[k.k]).length;
   const openMistakes=S.mistakes.filter(m=>!m.done).length;
+  const h=new Date().getHours(), buoi=h<4||h>=18?'tối':h<11?'sáng':h<13?'trưa':'chiều';
   const sub = k=>k.k==='review'?(due?due+' từ đến hạn':'Chưa có từ đến hạn')
     : k.k==='sent'?`Tùy chọn, cần mã gia sư AI · ${t.sent||0}/2 câu`
     : k.k==='pron'?(nextLesson()==null?'Bài nghe đoán âm':`Bài ${nextLesson()+1}: ${PRON_LESSONS[nextLesson()].t}`)
     : k.k==='rot'?'Xoay vòng mỗi ngày, mở dần theo trình độ' : k.d||'';
   return `<div class="stack">
+  <div class="chao"><h2>Chào buổi ${buoi}!</h2><p class="muted">${new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'long'})} · đã xong ${doneN}/${can.length} việc hôm nay</p></div>
   ${nn1Home()}
   ${s.level==='Pre-A1'?starterCard():''}
   <section class="card hero">
     <div class="row between" style="align-items:flex-start;gap:18px">
       <div style="flex:1;min-width:220px">
-        <div class="muted small">${new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'long'})}</div>
         <h2>Mục tiêu <i>IELTS ${esc(s.band)}</i></h2>
         <p class="muted" style="margin:6px 0 12px">Trong ${esc(s.months)} tháng · Trình độ hiện tại: <b>${esc(s.level)}</b> · <a href="#/settings">Đổi</a></p>
         <div class="row"><div class="streak">🔥 <b>${streak()}</b> ngày liên tiếp</div><span class="tag gold">⏱ ${mins}/${DAILY_GOAL} phút hôm nay</span></div>

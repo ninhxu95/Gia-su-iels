@@ -17,6 +17,7 @@ tools/
   kiem-tra-nn1.mjs          kiểm tra dữ liệu Ôn thi NN1 (định dạng, giải thích, số lượng)
   thu-micro.mjs             giả lập micro: listen(), ACT.mic, ACT.check với SpeechRecognition giả, đồng hồ giả
   thu-cham.mjs              giả lập chấm "Nói thử": 3 mức, cặp âm, độ dài câu báo
+  thu-an-top.mjs            giả lập cuộn: thanh trên ẩn/hiện (khoi-dong.js)
   gia-micro.mjs             makeEnv() dùng chung cho thu-micro.mjs và thu-cham.mjs (micro giả, đồng hồ giả)
 gia-su-ielts/
   .dev.vars                 (tự tạo, không commit) khóa để chạy thử AI bằng wrangler
@@ -102,7 +103,9 @@ Vì sao chạy được khi tách thành nhiều file:
 - `nn1Home()` khai báo ở `nn1.js` nhưng được `PAGES.home` (`trang-chu.js`) gọi lúc vẽ trang.
 - `nn1-nghe.js` lúc nạp gán `PRON.nn1…` và thêm tab "Theo Unit (Anh 1)"… vào `PRON_TABS` của `phat-am.js`, mỗi học phần có nội dung một tab.
 - `loi.js` không dùng tên nào của các file trang lúc nạp. Ngoại lệ lúc chạy: `renderNav()` đọc `HP` (`nn1.js`) để link "Ôn thi NN" trỏ đúng học phần; `ACT['reset-ok']` (`cai-dat.js`) đọc `NN_HP`.
-- Cài đặt thêm (không nằm trong `DEFAULTS`): `S.settings.gon` (thu gọn thanh bên, từ 960px), `S.settings.nn` (học phần NN đã chọn, vd `'nn1'`).
+- Điều hướng là các viên thuốc nổi (mục `khung` trong `app.css`): thanh trên ở mọi cỡ màn hình; dưới 960px (điện thoại, iPad dọc) thêm thanh dưới `#bnav`, chỉ mục đang mở hiện tên; từ 960px (iPad ngang, máy tính) thay bằng thanh bên `#side`, luôn chỉ có biểu tượng, tên mục hiện khi rê chuột hoặc focus. Thanh trên có ô tìm `.tim` (từ 760px): Enter thì mở Danh sách từ với từ khóa đó (`tu-vung.js`). Cuộn xuống thì thanh trên ẩn, cuộn lên hoặc focus vào thì hiện (`body.an-top`, `khoi-dong.js`, thử bằng `tools/thu-an-top.mjs`). Đổi chiều cao thanh trên thì sửa cả `top` dính của `#abcInfo` (`nhap-mon.js`), `#ipaInfo` (`phat-am.js`) và `scroll-margin-top` của `#quizCard`. Không đặt `transform` hay `backdrop-filter` lên `.side`: nhãn tên (`fixed`) sẽ lệch chỗ.
+- Nền: cảnh phòng vẽ bằng SVG nhúng trong biến `--canh` (`app.css`), nằm ở `body::before`; muốn dùng ảnh thật thì đổi biến này (thêm file ảnh thì xem mục Service worker). Từ 960px `<main>` là tấm kính có `backdrop-filter`, nên phần tử `position:fixed` đặt trong `#view` sẽ lệch chỗ: đặt ngoài `.app`. Thẻ (`.card`, `.tile`) dùng màu trong `--kinh`; ô nhập, nút và hộp thoại dùng `--card` đục.
+- Cài đặt thêm (không nằm trong `DEFAULTS`): `S.settings.nn` (học phần NN đã chọn, vd `'nn1'`).
 - Các nút trong giao diện gọi hàm qua `data-act="tên"` → `ACT['tên']`. Hành động dùng chung nằm ở `loi.js`, hành động riêng của trang nằm ở file trang đó.
 - Hai tab cùng mở: `dongBo()` (`loi.js`) nạp lại `S` khi tab khác vừa lưu (sự kiện `storage`, hoặc lúc tab hiện lại), rồi `render()` nếu `dangLamDo()` trả false. Vì vậy **không giữ tham chiếu vào phần con của `S`** qua nhiều lượt bấm: tìm lại theo id hoặc khóa. Trang có thêm việc dở mà `render()` làm mất thì thêm dấu hiệu vào `dangLamDo()`.
 - Hộp thoại: `openModal(html)` / `closeModal()` (`loi.js`) dùng `<dialog id="modal">`. Hộp đang mở mà gọi lại thì chỉ thay nội dung. Nội dung phải có `h2` hoặc dòng `.muted` đầu tiên: đó là tên hộp và là chỗ nhận focus. `#toast` được chuyển vào trong hộp lúc mở, trả ra `body` lúc đóng.

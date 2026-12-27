@@ -38,6 +38,14 @@ function drawList(){
 }
 ACT.vmore = ()=>{const n=VL.n; VL.n+=60; drawList(); $('#vlist').children[n].querySelector('.m').focus({preventScroll:true})}; // focus vào từ mới hiện đầu tiên
 
+// Ô tìm ở thanh trên (index.html): Enter là mở Danh sách với từ khóa đó, bỏ bộ lọc cũ.
+document.addEventListener('submit',e=>{
+  if(!e.target.matches('.tim')) return;
+  e.preventDefault();
+  Object.assign(VL,{q:e.target.q.value,lv:'',tp:'',n:60}); e.target.reset(); e.target.q.blur(); // blur: hạ bàn phím ảo
+  if(location.hash==='#/vocab/list') render(); else location.hash='#/vocab/list';
+});
+
 // ---- thẻ từ ----
 const detailHTML = c=>`<dl class="kv">
   <dt>Ví dụ</dt><dd><span class="en">${esc(c.ex)}</span> ${sayBtn(c.ex)}<div class="vi">${esc(c.exVi||'')}</div></dd>

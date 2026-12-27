@@ -40,7 +40,7 @@ ACT['lesson-quiz'] = el=>{
     onDone:score=>{if(score<PRON_CAN) return; S.pronDone[i]=Math.max(S.pronDone[i]||0,score); save(); $('#pronList').innerHTML=pronList(i); complete('pron')}}));
 };
 
-PRON.ipa = ()=>`<div class="card" id="ipaInfo" style="position:sticky;top:calc(env(safe-area-inset-top) + 66px);z-index:5"><b>Bấm vào một âm để nghe từ ví dụ.</b> <span class="muted">Chấm vàng = âm người Việt hay nhầm.</span></div>
+PRON.ipa = ()=>`<div class="card" id="ipaInfo" style="position:sticky;top:calc(env(safe-area-inset-top) + 74px);z-index:5"><b>Bấm vào một âm để nghe từ ví dụ.</b> <span class="muted">Chấm vàng = âm người Việt hay nhầm.</span></div>
 ${Object.entries(IPA_CHART).map(([g,list])=>`<h3 style="margin:20px 0 10px">${g} <span class="small muted">(${list.length})</span></h3><div class="ipagrid">${list.map(([s,w,,h],i)=>`<button class="ipac ${h?'hard':''}" data-act="ipa" data-g="${esc(g)}" data-i="${i}" aria-pressed="false"><span class="s">/${s}/</span><span class="w">${w}</span></button>`).join('')}</div>`).join('')}`;
 ACT.ipa = el=>{
   const [s,w,tip,h]=IPA_CHART[el.dataset.g][+el.dataset.i];
